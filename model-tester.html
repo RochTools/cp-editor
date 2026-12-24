@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0b1020" />
+<title>3D Model Tester</title>
+<style>
+  :root { color-scheme: dark; --bg:#090e1b; --panel:#111a2d; --panel2:#17233a; --line:#263651; --text:#edf3ff; --muted:#91a2bd; --accent:#67d5ff; }
+  * { box-sizing:border-box }
+  body { margin:0; min-height:100vh; background:radial-gradient(ellipse at 50% -20%,#1c3151 0%,#0b1222 48%,#080d18 100%); color:var(--text); font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  .app { width:min(1120px,100%); margin:auto; padding:4px 18px 28px; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:8px; min-height:34px; }
+  .brand { display:flex; align-items:center; gap:11px; min-width:0 }
+  .logo { width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(135deg,#4bc8f4,#7568ff);box-shadow:0 8px 24px #4bc8f433;font-size:22px }
+  h1 { font-size:clamp(20px,4vw,27px); line-height:1.1; margin:0; letter-spacing:-.5px }
+  .sub { color:var(--muted);font-size:12px;margin-top:4px }
+  .tag { color:#9ee8ff;border:1px solid #28617a;background:#102c3b;padding:6px 10px;border-radius:99px;font-size:11px;white-space:nowrap }
+  .workspace { display:grid;grid-template-columns:1fr 285px;gap:15px;align-items:stretch }
+  .viewer-card,.side-card { background:linear-gradient(180deg,#121d31,#0e1728);border:1px solid var(--line);border-radius:19px;overflow:hidden;box-shadow:0 16px 45px #0003 }
+  .viewer-head { min-height:54px;padding:12px 15px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid #23324b }
+  .model-name { min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650;font-size:13px }
+  .status { color:var(--muted);font-size:11px;white-space:nowrap }
+  #stage { height:min(65vh,610px);min-height:340px;position:relative;background:radial-gradient(ellipse at 50% 44%,#1c2d49 0%,#111d31 46%,#0c1526 100%);touch-action:none }
+  #stage canvas { display:block;width:100%;height:100%;outline:none }
+  .empty { position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:22px;text-align:center;pointer-events:none }
+  .empty-inner { max-width:300px }
+  .cube { font-size:54px;filter:drop-shadow(0 12px 18px #0008);margin-bottom:9px }
+  .empty h2 { font-size:17px;margin:0 0 5px }
+  .empty p { color:var(--muted);font-size:12px;margin:0 }
+  .toolbar { display:flex;gap:6px;flex-wrap:nowrap;padding:10px 12px;border-top:1px solid #23324b }
+  button { flex:1;min-width:0;border:1px solid #344761;background:#1a2941;color:var(--text);border-radius:9px;padding:8px 5px;font:600 11px system-ui;white-space:nowrap;cursor:pointer;transition:.15s }
+  button:hover { border-color:#68cbed;background:#203650 }
+  button:active { transform:scale(.98) }
+  button.primary { color:#06131b;border:0;background:linear-gradient(135deg,#69e0ff,#8d9bff); }
+  button:disabled { opacity:.4;cursor:not-allowed }
+  .side-card { padding:16px;display:flex;flex-direction:column;gap:14px }
+  .upload { border:1px dashed #46627e;background:#13243a;border-radius:14px;padding:19px 12px;text-align:center;cursor:pointer;transition:.15s }
+  .upload:hover,.upload.drag { border-color:var(--accent);background:#18334b }
+  .upload-icon { font-size:29px;margin-bottom:6px }
+  .upload strong { display:block;font-size:13px }
+  .upload small { display:block;color:var(--muted);font-size:11px;margin-top:5px }
+  .section-title { font-size:11px;text-transform:uppercase;letter-spacing:1.1px;color:#9aacc7;font-weight:750;margin-bottom:8px }
+  .formats { display:flex;gap:6px;flex-wrap:wrap }
+  .format { border:1px solid #2c405b;background:#14233a;color:#c4d3e9;border-radius:7px;padding:5px 8px;font-size:10px;font-weight:700 }
+  .hint { color:var(--muted);font-size:11px;margin:0 }
+  .info { display:grid;gap:8px }
+  .info-row { display:flex;justify-content:space-between;gap:8px;font-size:12px }
+  .info-row span:first-child { color:var(--muted) }
+  .info-row span:last-child { text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums }
+  .note { margin-top:auto;padding:10px;border-radius:10px;background:#101e32;color:#9fb2cc;font-size:10px;line-height:1.5 }
+  #fileInput { display:none }
+  #message { min-height:17px;color:#9ee8ff;font-size:11px }
+  @media(max-width:760px) {
+    .app{padding:15px 12px 20px}
+    .workspace{grid-template-columns:1fr}
+    #stage{height:55vh;min-height:300px;max-height:500px}
+    .side-card{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+    .side-card .upload,.side-card .stats,.side-card .note,.side-card #message{grid-column:1/-1}
+    .side-card .formats-block{grid-column:1/-1}
+    .tag{display:none}
+  }
+  @media(max-width:390px){.side-card{grid-template-columns:1fr}.side-card>*{grid-column:1/-1}}
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div class="app">
+
+  <main class="workspace">
+    <section class="viewer-card">
+      <div class="viewer-head">
+        <div class="model-name" id="modelName">No model loaded</div>
+        <div class="status" id="status">Waiting for file</div>
+      </div>
+      <div id="stage">
+        <div class="empty" id="empty">
+          <div class="empty-inner">
+            <div class="cube">⬡</div>
+            <h2>Your 3D model appears here</h2>
+            <p>Upload a GLB, GLTF, OBJ or STL file to get started.</p>
+          </div>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button id="resetBtn" disabled>⟲ Reset view</button>
+        <button id="gridBtn" disabled>▦ Hide grid</button>
+        <button id="wireBtn" disabled>◇ Wireframe</button>
+      </div>
+    </section>
+
+    <aside class="side-card">
+      <label class="upload" id="dropZone" for="fileInput">
+        <div class="upload-icon">＋</div>
+        <strong>Upload 3D Model</strong>
+        <small>Tap to choose a file or drag it here</small>
+        <small>From your phone or computer</small>
+      </label>
+      <input id="fileInput" type="file" accept=".glb,.gltf,.obj,.stl,model/gltf-binary,model/gltf+json" />
+
+      <div class="formats-block">
+        <div class="section-title">Supported formats</div>
+        <div class="formats"><span class="format">.GLB</span><span class="format">.GLTF</span><span class="format">.OBJ</span><span class="format">.STL</span></div>
+      </div>
+
+      <div class="stats">
+        <div class="section-title">Model information</div>
+        <div class="info">
+          <div class="info-row"><span>Format</span><span id="formatInfo">—</span></div>
+          <div class="info-row"><span>Meshes</span><span id="meshInfo">—</span></div>
+          <div class="info-row"><span>Vertices</span><span id="vertexInfo">—</span></div>
+          <div class="info-row"><span>Triangles</span><span id="triangleInfo">—</span></div>
+        </div>
+      </div>
+      <div id="message"></div>
+      <div class="note">Tip: Drag to rotate, pinch or scroll to zoom, and use two fingers / right mouse button to pan. For the first version, GLTF files should have their resources embedded; separate texture files are not loaded.</div>
+    </aside>
+  </main>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+
+const stage = document.getElementById('stage');
+const fileInput = document.getElementById('fileInput');
+const dropZone = document.getElementById('dropZone');
+const empty = document.getElementById('empty');
+const statusEl = document.getElementById('status');
+const modelName = document.getElementById('modelName');
+const message = document.getElementById('message');
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x101b2d);
+
+const camera = new THREE.PerspectiveCamera(45, 1, 0.01, 10000);
+camera.position.set(4, 3, 5);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+stage.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.07;
+controls.minDistance = 0.05;
+controls.maxDistance = 5000;
+controls.target.set(0, 0, 0);
+
+scene.add(new THREE.HemisphereLight(0xddeeff, 0x35415b, 2.0));
+const keyLight = new THREE.DirectionalLight(0xffffff, 2.5);
+keyLight.position.set(5, 8, 6);
+scene.add(keyLight);
+const fillLight = new THREE.DirectionalLight(0x8bbcff, 1.1);
+fillLight.position.set(-5, 2, -4);
+scene.add(fillLight);
+
+const grid = new THREE.GridHelper(10, 20, 0x52708e, 0x2b405b);
+grid.position.y = -0.002;
+scene.add(grid);
+
+let currentModel = null;
+let wireframe = false;
+let gridVisible = true;
+
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  if (!w || !h) return;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h, false);
+}
+new ResizeObserver(resize).observe(stage);
+resize();
+
+function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+
+function disposeObject(object) {
+  object.traverse(child => {
+    if (child.geometry) child.geometry.dispose();
+    if (child.material) {
+      const mats = Array.isArray(child.material) ? child.material : [child.material];
+      mats.forEach(mat => {
+        for (const value of Object.values(mat)) {
+          if (value && value.isTexture) value.dispose();
+        }
+        mat.dispose();
+      });
+    }
+  });
+}
+
+function setModel(object, file, format) {
+  if (currentModel) {
+    scene.remove(currentModel);
+    disposeObject(currentModel);
+  }
+  currentModel = object;
+  currentModel.updateMatrixWorld(true);
+
+  // Center the model and scale the camera to fit it in view.
+  const box = new THREE.Box3().setFromObject(currentModel);
+  if (box.isEmpty()) throw new Error('This file does not contain visible 3D geometry.');
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  currentModel.position.sub(center);
+  const maxDim = Math.max(size.x, size.y, size.z) || 1;
+  const distance = maxDim / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5))) * 1.65;
+
+  scene.add(currentModel);
+  camera.position.set(distance * 0.9, distance * 0.65, distance * 1.1);
+  camera.near = Math.max(maxDim / 10000, 0.001);
+  camera.far = Math.max(maxDim * 100, 100);
+  camera.updateProjectionMatrix();
+  controls.target.set(0, 0, 0);
+  controls.minDistance = maxDim * 0.015;
+  controls.maxDistance = maxDim * 30;
+  controls.update();
+
+  // Make geometry visible even when a file has no material.
+  currentModel.traverse(child => {
+    if (child.isMesh) {
+      child.frustumCulled = true;
+      if (!child.material || (Array.isArray(child.material) && child.material.length === 0)) {
+        child.material = new THREE.MeshStandardMaterial({ color: 0x9db8d8, metalness: 0.12, roughness: 0.55 });
+      }
+    }
+  });
+
+  const stats = getStats(currentModel);
+  document.getElementById('formatInfo').textContent = format;
+  document.getElementById('meshInfo').textContent = stats.meshes.toLocaleString();
+  document.getElementById('vertexInfo').textContent = stats.vertices.toLocaleString();
+  document.getElementById('triangleInfo').textContent = stats.triangles.toLocaleString();
+  modelName.textContent = file.name;
+  statusEl.textContent = 'Model loaded';
+  message.textContent = 'Ready to view';
+  empty.style.display = 'none';
+  ['resetBtn','gridBtn','wireBtn'].forEach(id => document.getElementById(id).disabled = false);
+  applyWireframe();
+}
+
+function getStats(root) {
+  let meshes = 0, vertices = 0, triangles = 0;
+  root.traverse(child => {
+    if (!child.isMesh || !child.geometry) return;
+    meshes++;
+    const g = child.geometry;
+    const pos = g.getAttribute('position');
+    if (pos) vertices += pos.count;
+    const count = g.index ? g.index.count : (pos ? pos.count : 0);
+    triangles += Math.floor(count / 3);
+  });
+  return { meshes, vertices, triangles };
+}
+
+function applyWireframe() {
+  if (!currentModel) return;
+  currentModel.traverse(child => {
+    if (!child.isMesh || !child.material) return;
+    const mats = Array.isArray(child.material) ? child.material : [child.material];
+    mats.forEach(mat => { if ('wireframe' in mat) mat.wireframe = wireframe; });
+  });
+  document.getElementById('wireBtn').textContent = wireframe ? '◇ Solid view' : '◇ Wireframe';
+}
+
+async function loadFile(file) {
+  if (!file) return;
+  const ext = file.name.split('.').pop().toLowerCase();
+  if (!['glb','gltf','obj','stl'].includes(ext)) {
+    message.textContent = 'Unsupported file. Choose GLB, GLTF, OBJ or STL.';
+    return;
+  }
+  statusEl.textContent = 'Loading…';
+  message.textContent = '';
+  modelName.textContent = file.name;
+  try {
+    let object;
+    if (ext === 'glb' || ext === 'gltf') {
+      const buffer = await file.arrayBuffer();
+      const loader = new GLTFLoader();
+      const gltf = await new Promise((resolve, reject) => {
+        loader.parse(buffer, '', resolve, reject);
+      });
+      object = gltf.scene || gltf.scenes?.[0];
+      if (!object) throw new Error('No scene found in this GLTF file.');
+    } else if (ext === 'obj') {
+      const text = await file.text();
+      object = new OBJLoader().parse(text);
+    } else {
+      const buffer = await file.arrayBuffer();
+      const geometry = new STLLoader().parse(buffer);
+      geometry.computeVertexNormals();
+      const material = new THREE.MeshStandardMaterial({ color: 0xa8c6e8, metalness: 0.18, roughness: 0.48 });
+      object = new THREE.Mesh(geometry, material);
+    }
+    setModel(object, file, ext.toUpperCase());
+  } catch (error) {
+    console.error(error);
+    statusEl.textContent = 'Could not load file';
+    message.textContent = error?.message?.includes('fetch') || error?.message?.includes('URI')
+      ? 'This GLTF may need separate texture or buffer files. Try a self-contained GLB.'
+      : (error?.message || 'There was a problem reading this model.');
+  }
+}
+
+fileInput.addEventListener('change', e => {
+  loadFile(e.target.files?.[0]);
+  fileInput.value = '';
+});
+
+['dragenter','dragover'].forEach(type => dropZone.addEventListener(type, e => {
+  e.preventDefault(); dropZone.classList.add('drag');
+}));
+['dragleave','drop'].forEach(type => dropZone.addEventListener(type, e => {
+  e.preventDefault(); dropZone.classList.remove('drag');
+}));
+dropZone.addEventListener('drop', e => loadFile(e.dataTransfer?.files?.[0]));
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  if (!currentModel) return;
+  const box = new THREE.Box3().setFromObject(currentModel);
+  const size = box.getSize(new THREE.Vector3());
+  const maxDim = Math.max(size.x, size.y, size.z) || 1;
+  const distance = maxDim / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5))) * 1.65;
+  camera.position.set(distance * 0.9, distance * 0.65, distance * 1.1);
+  controls.target.set(0,0,0);
+  controls.update();
+});
+document.getElementById('gridBtn').addEventListener('click', e => {
+  gridVisible = !gridVisible; grid.visible = gridVisible;
+  e.currentTarget.textContent = gridVisible ? '▦ Hide grid' : '▦ Show grid';
+});
+document.getElementById('wireBtn').addEventListener('click', () => {
+  wireframe = !wireframe; applyWireframe();
+});
+
+window.addEventListener('error', e => {
+  if (String(e.message).includes('WebGL')) message.textContent = 'Your browser could not start WebGL. Try a browser with WebGL enabled.';
+});
+
+// ---- Embedded mode: receive a model from Code Playground Pro ----
+window.addEventListener('message', event => {
+  const data = event.data;
+  if (data && data.cpModel && data.cpModel.buffer) {
+    try {
+      loadFile(new File([data.cpModel.buffer], data.cpModel.name || 'model.glb'));
+    } catch (err) {
+      message.textContent = 'Could not open model: ' + (err?.message || String(err));
+    }
+  }
+});
+window.parent?.postMessage({ cpModelTesterReady: true }, '*');
+</script>
+</body>
+</html>

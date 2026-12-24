@@ -1,8 +1,10 @@
-const CACHE_NAME = 'codeplay-pro-v24';
+const CACHE_NAME = 'codeplay-pro-v25';
 
 const ASSETS = [
     './index.html',
     './manifest.json',
+    './format-registry.js',
+    './model-tester.html',
     'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
     'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/lint/lint.min.css',
     'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/lint/lint.min.js',
