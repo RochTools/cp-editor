@@ -45,6 +45,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/lint/lint.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/lint/lint.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jshint/2.13.6/jshint.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Rajdhani:wght@500;600;700&display=swap');
 
@@ -563,6 +564,8 @@
 <div class="menu-grid">
 <button class="btn" id="btnImport"><i class="fas fa-file-import"></i> Open File</button>
 <input type="file" id="importInput" multiple accept=".html,.htm,.css,.js,.txt" hidden>
+<button class="btn" id="btnZipIn"><i class="fas fa-file-archive"></i> ZIP Import</button>
+<button class="btn" id="btnZipOut"><i class="fas fa-download"></i> ZIP Export</button>
 <button class="btn btn-format" id="btnFormat" title="Format Code">
             <i class="fas fa-magic"></i> Format
         </button>
@@ -1123,6 +1126,16 @@ document.getElementById('statusProblems').addEventListener('click', () => {
 
 // ===== RUN CODE =====
 let fileUrls = {};
+function withMedia(text) {
+    const media = (store && active().media) || {};
+    Object.keys(media).forEach(path => {
+        const safe = path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        // matches "path", 'path', url(path), with optional ./ ../ or /
+        const re = new RegExp('(["\'`(])(?:\\.\\.?\\/|\\/)*' + safe + '(?=["\'`)])', 'g');
+        text = text.replace(re, (m, open) => open + media[path]);
+    });
+    return text;
+}
 function buildProject() {
     fileUrls = {};
     const used = {};
@@ -1133,14 +1146,14 @@ function buildProject() {
     };
     const url = (type, f) => {
         used[f.key] = true;
-        const u = 'data:' + type + ';charset=utf-8,' + encodeURIComponent(codeStorage[f.key]);
+        const u = 'data:' + type + ';charset=utf-8,' + encodeURIComponent(withMedia(codeStorage[f.key]));
         fileUrls[u] = f.path;
         return u;
     };
     const html = codeStorage.html
         .replace(/(<link\b[^>]*\bhref\s*=\s*["'])([^"']+\.css)(["'])/gi, (m, a, p, z) => byPath(p) ? a + url('text/css', byPath(p)) + z : m)
         .replace(/(<script\b[^>]*\bsrc\s*=\s*["'])([^"']+\.js)(["'])/gi, (m, a, p, z) => byPath(p) ? a.replace('<script', '<script crossorigin="anonymous"') + url('text/javascript', byPath(p)) + z : m);
-    return { html, css: used.css ? '' : codeStorage.css, js: used.js ? '' : codeStorage.js };
+    return { html: withMedia(html), css: withMedia(used.css ? '' : codeStorage.css), js: withMedia(used.js ? '' : codeStorage.js) };
 }
 const lineMap = { html: 1, js: 1 };
 function errorPlace(d) {
@@ -1941,7 +1954,7 @@ const drawerBack = document.getElementById('drawerBack');
 function drawer(on) {
     moreMenu.classList.toggle('show', on);
     drawerBack.classList.toggle('show', on);
-    if (on) { viewId = null; renderProjects(); }
+    if (on) renderProjects();
 }
 document.getElementById('btnMenu').addEventListener('click', () => drawer(true));
 drawerBack.addEventListener('click', () => drawer(false));
@@ -2007,7 +2020,7 @@ importInput.addEventListener('change', async () => {
 
 // ===== PROJECTS =====
 let store = null;
-let viewId = null; // null = list of project names, otherwise the one project being viewed
+let viewId = Number(localStorage.getItem('cp_view')) || null; // null = list of project names, otherwise the one project being viewed
 const dbReady = new Promise((res, rej) => {
     const r = indexedDB.open('codeplay', 1);
     r.onupgradeneeded = () => r.result.createObjectStore('kv');
@@ -2027,7 +2040,11 @@ const keyOf = path => Object.keys(MAIN).find(k => MAIN[k] === path) || path;
 function persist() {
     if (!store) return Promise.resolve();
     const files = {};
-    Object.keys(codeStorage).forEach(k => files[MAIN[k] || k] = codeStorage[k]);
+    const hidden = active().hidden || [];
+    Object.keys(codeStorage).forEach(k => {
+        if (!codeStorage[k] && hidden.includes(MAIN[k])) return;
+        files[MAIN[k] || k] = codeStorage[k];
+    });
     active().files = files;
     return dbRun('readwrite', os => os.put(store, 'store'));
 }
@@ -2037,6 +2054,7 @@ function loadProject(id) {
     Object.keys(codeStorage).forEach(k => delete codeStorage[k]);
     Object.keys(docs).forEach(k => delete docs[k]);
     Object.entries(active().files).forEach(([path, text]) => codeStorage[keyOf(path)] = text);
+    Object.keys(MAIN).forEach(k => codeStorage[k] = codeStorage[k] || '');
     Object.keys(MAIN).forEach(k => docs[k] = CodeMirror.Doc(codeStorage[k] || '', modeOf(k)));
     currentFile = 'html';
     currentLang = 'html';
@@ -2102,6 +2120,43 @@ async function newEntry(folder, isFile) {
     if (isFile) { codeStorage[keyOf(path)] = ''; openFile(keyOf(path)); }
     changed();
 }
+function addMedia(folder) {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*,audio/*';
+    input.multiple = true;
+    const p = active();
+    input.addEventListener('change', async () => {
+        p.media = p.media || {};
+        for (const file of input.files) {
+            if (!/^(image|audio)\//.test(file.type)) { showNotification('⚠️ Only images and audio', 'warn'); continue; }
+            if (file.size > 5 * 1024 * 1024) { showNotification('⚠️ Larger than 5 MB: ' + escapeHtml(file.name), 'warn'); continue; }
+            const path = folder + file.name.replace(/[\\/<>:"'`()|?*#]/g, '_');
+            if (p.media[path] && !await dialog({ title: 'Replace file?', text: path, ok: 'Replace' })) continue;
+            p.media[path] = await new Promise((res, rej) => {
+                const reader = new FileReader();
+                reader.onload = () => res(reader.result);
+                reader.onerror = rej;
+                reader.readAsDataURL(file);
+            });
+        }
+        changed();
+    });
+    input.click();
+}
+async function showMedia(path) {
+    const data = active().media[path];
+    const image = data.startsWith('data:image');
+    const answer = dialog({ title: path.split('/').pop(), text: path, ok: 'Insert in code' });
+    const el = document.createElement(image ? 'img' : 'audio');
+    el.src = data;
+    el.controls = !image;
+    el.style.cssText = 'display:block;width:100%;max-height:35vh;object-fit:contain;margin-top:12px';
+    document.querySelector('.dlg p').after(el);
+    if (!await answer) return;
+    drawer(false);
+    editor.replaceSelection(image ? '<img src="' + path + '" alt="">' : '<audio src="' + path + '" controls></audio>');
+}
 function row(text, depth, onOpen, actions, on) {
     const div = document.createElement('div');
     div.className = 'tree-row' + (on ? ' on' : '');
@@ -2120,6 +2175,8 @@ function row(text, depth, onOpen, actions, on) {
 }
 function renderProjects() {
     if (!store) return;
+    if (viewId !== store.activeId) viewId = null;
+    localStorage.setItem('cp_view', viewId || '');
     document.getElementById('projectList').innerHTML = '';
     document.querySelector('.proj-head b').textContent = viewId ? 'Project' : 'Projects';
     if (!viewId) {
@@ -2144,20 +2201,31 @@ function renderProjects() {
                 changed();
             }]
         ], true);
-        const paths = Object.keys(codeStorage).map(k => MAIN[k] || k);
+        const paths = Object.keys(codeStorage).filter(k => codeStorage[k] || !(p.hidden || []).includes(MAIN[k])).map(k => MAIN[k] || k);
         const walk = (dir, depth) => {
             const direct = x => x.startsWith(dir) && !x.slice(dir.length).includes('/');
             p.folders.filter(direct).sort().forEach(f => {
                 row('📁 ' + f.slice(dir.length), depth, () => {}, [
                     ['+📄', () => newEntry(f + '/', true)],
+                    ['+🖼', () => addMedia(f + '/')],
                     ['✕', async () => {
                         if (!await askConfirm('Delete folder?', f + ' and everything in it')) return;
                         Object.keys(codeStorage).filter(k => k.startsWith(f + '/')).forEach(k => { if (k === currentFile) openFile('html'); delete codeStorage[k]; delete docs[k]; });
+                        Object.keys(p.media || {}).filter(k => k.startsWith(f + '/')).forEach(k => delete p.media[k]);
                         p.folders = p.folders.filter(x => x !== f && !x.startsWith(f + '/'));
                         changed();
                     }]
                 ]);
                 walk(f + '/', depth + 1);
+            });
+            Object.keys(p.media || {}).filter(direct).sort().forEach(path => {
+                row((p.media[path].startsWith('data:image') ? '🖼️ ' : '🎵 ') + path.slice(dir.length), depth, () => showMedia(path), [
+                    ['✕', async () => {
+                        if (!await askConfirm('Delete file?', path)) return;
+                        delete p.media[path];
+                        changed();
+                    }]
+                ]);
             });
             paths.filter(direct).sort().forEach(path => {
                 const key = keyOf(path);
@@ -2173,7 +2241,7 @@ function renderProjects() {
             });
         };
         walk('', 1);
-        row('', 1, () => {}, [['+ File', () => newEntry('', true)], ['+ Folder', () => newEntry('', false)]]);
+        row('', 1, () => {}, [['+ File', () => newEntry('', true)], ['+ Folder', () => newEntry('', false)], ['+ Media', () => addMedia('')]]);
     });
 }
 document.getElementById('btnNewProject').addEventListener('click', newProject);
@@ -2183,6 +2251,81 @@ dbRun('readonly', os => os.get('store')).then(saved => {
     store = { activeId: 1, projects: [{ id: 1, name: 'My Project', folders: [], files: {} }] };
     return persist();
 }).catch(() => showNotification('❌ Could not open project storage', 'error'));
+
+// ===== ZIP =====
+const TEXT_FILES = /\.(html?|css|js|mjs|json|txt|md|xml|csv)$/i;
+const MEDIA_TYPES = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', ico: 'image/x-icon', mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', m4a: 'audio/mp4' };
+
+async function importZip(file) {
+    if (!store) return;
+    if (file.size > 25 * 1024 * 1024) return showNotification('⚠️ ZIP is larger than 25 MB', 'warn');
+    const zip = await JSZip.loadAsync(file);
+    let entries = Object.values(zip.files).filter(e => !e.dir && !/(^|\/)(__MACOSX|node_modules|\.git)(\/|$)|\.DS_Store$/.test(e.name));
+    if (entries.length > 300) return showNotification('⚠️ More than 300 files in ZIP', 'warn');
+    // remove all wrapper folders (folder inside folder)
+    let strip = 0;
+    while (entries.length) {
+        const rest = entries[0].name.slice(strip);
+        if (!rest.includes('/')) break;
+        const dir = entries[0].name.slice(0, strip + rest.indexOf('/') + 1);
+        if (!entries.every(e => e.name.startsWith(dir))) break;
+        strip = dir.length;
+    }
+    const files = {}, media = {}, folders = new Set(), skipped = [];
+    let total = 0;
+    for (const entry of entries) {
+        const path = entry.name.slice(strip).replace(/^\/+/, '');
+        const type = MEDIA_TYPES[path.split('.').pop().toLowerCase()];
+        if (path.split('/').includes('..') || (!type && !TEXT_FILES.test(path))) { skipped.push(path); continue; }
+        const bytes = await entry.async('uint8array');
+        total += bytes.length;
+        if (total > 30 * 1024 * 1024) return showNotification('⚠️ Unzipped project is too large', 'warn');
+        if (bytes.length > 5 * 1024 * 1024) { skipped.push(path); continue; }
+        if (type) media[path] = 'data:' + type + ';base64,' + await entry.async('base64');
+        else files[path] = await entry.async('string');
+        const parts = path.split('/').slice(0, -1);
+        parts.forEach((_, i) => folders.add(parts.slice(0, i + 1).join('/')));
+    }
+    if (!Object.keys(files).length && !Object.keys(media).length) return showNotification('⚠️ No supported files in ZIP', 'warn');
+    const hidden = Object.values(MAIN).filter(p => !(p in files));
+    await persist();
+    const id = Date.now();
+    store.projects.push({ id, name: file.name.replace(/\.zip$/i, ''), folders: [...folders], files, media, hidden });
+    loadProject(id);
+    const page = !files['index.html'] && Object.keys(files).find(p => /\.html?$/i.test(p));
+    if (page) openFile(page);
+    viewId = id;
+    changed();
+    drawer(true);
+    if (skipped.length) await dialog({ title: skipped.length + ' files skipped', text: skipped.slice(0, 8).join(', ') });
+}
+document.getElementById('btnZipIn').addEventListener('click', () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.zip,application/zip';
+    input.addEventListener('change', () => {
+        if (input.files[0]) importZip(input.files[0]).catch(() => showNotification('❌ Could not open ZIP', 'error'));
+    });
+    input.click();
+});
+document.getElementById('btnZipOut').addEventListener('click', async () => {
+    try {
+        codeStorage[currentFile] = editor.getValue();
+        await persist();
+        const p = active(), zip = new JSZip();
+        p.folders.forEach(f => zip.folder(f));
+        Object.entries(p.files).forEach(([path, text]) => zip.file(path, text));
+        Object.entries(p.media || {}).forEach(([path, data]) => zip.file(path, data.slice(data.indexOf(',') + 1), { base64: true }));
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' }));
+        a.download = p.name.replace(/[\\/:*?"<>|]/g, '_') + '.zip';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+        showNotification('📦 ZIP ready');
+    } catch (e) {
+        showNotification('❌ Export failed', 'error');
+    }
+});
 
 // ===== NOTIFICATIONS =====
 function showNotification(msg, type = 'success') {
