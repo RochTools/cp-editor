@@ -718,7 +718,7 @@
         <button id="btnClose" title="Close"><i class="fas fa-times"></i></button>
     </div>
     <div class="preview-wrapper">
-        <iframe class="preview-frame" id="previewFrame" sandbox="allow-scripts allow-modals"></iframe>
+        <iframe class="preview-frame" id="previewFrame" sandbox="allow-scripts allow-modals allow-same-origin"></iframe>
     </div>
 </div>
 
@@ -1064,6 +1064,15 @@ function projectBytes(p) {
     return n;
 }
 let openTabs = []; // extra files that have their own tab
+function pushOpenTab(key) {
+    if (!MAIN[key] && !openTabs.includes(key)) {
+        openTabs.push(key);
+        if (openTabs.length > 12) {
+            const victim = openTabs.find(k => !MAIN[k] && k !== key);
+            if (victim) { openTabs = openTabs.filter(k => k !== victim); delete docs[victim]; }
+        }
+    }
+}
 function renderFileTabs() {
     const bar = document.querySelector('.tab-bar');
     bar.querySelectorAll('.file-tab').forEach(t => t.remove());
@@ -1095,7 +1104,7 @@ function openFile(key) {
     currentLang = langOf(key);
     if (currentLang === 'html') lastPage = key;
     if (!docs[key]) docs[key] = CodeMirror.Doc(codeStorage[key] || '', modeOf(key));
-    if (!MAIN[key] && !openTabs.includes(key)) openTabs.push(key);
+    pushOpenTab(key);
     renderFileTabs();
     document.querySelectorAll('.tab-item').forEach(t => t.classList.toggle('active', t.dataset.lang === key));
     clearSearchMarkers();
@@ -1110,6 +1119,7 @@ document.querySelectorAll('.tab-item').forEach(tab => tab.addEventListener('clic
 let problems = [];
 function checkCode(text) {
     problems = [];
+    if (text.length > 500 * 1024) return []; // skip lint on huge files to avoid freezing
     if (typeof JSHINT === 'undefined' || !['js', 'html'].includes(currentLang)) return [];
     let source = text;
     if (currentLang === 'html') {
@@ -1161,15 +1171,46 @@ document.getElementById('statusProblems').addEventListener('click', () => {
 
 // ===== RUN CODE =====
 let fileUrls = {};
-function withMedia(text) {
+const MAX_SRCDOC_CHARS = 8 * 1024 * 1024; // safety cap for generated preview document
+let previewVirtualMode = false; // true when the SW virtual filesystem serves the preview
+let previewAssets = {};   // media path -> short blob: URL (only used in srcdoc fallback)
+let previewBlobUrls = [];
+function ensurePreviewAsset(path) {
+    if (Object.prototype.hasOwnProperty.call(previewAssets, path)) return previewAssets[path];
     const media = (store && active().media) || {};
-    Object.keys(media).forEach(path => {
-        const safe = path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        // matches "path", 'path', url(path), with optional ./ ../ or /
-        const re = new RegExp('(["\'`(])(?:\\.\\.?\\/|\\/)*' + safe + '(?=["\'`)])', 'g');
-        text = text.replace(re, (m, open) => open + media[path]);
+    const data = media[path];
+    if (!data) return null;
+    try {
+        const url = dataUrlToBlobUrl(data);
+        previewAssets[path] = url;
+        previewBlobUrls.push(url);
+        return url;
+    } catch { return null; }
+}
+function preparePreviewAssets() {
+    if (previewVirtualMode) return; // SW serves assets lazily by their real relative paths
+    previewBlobUrls.forEach(u => URL.revokeObjectURL(u));
+    previewBlobUrls = [];
+    previewAssets = {};
+    const media = (store && active().media) || {};
+    const paths = Object.keys(media);
+    if (!paths.length) return;
+    // One pass over project text to find referenced asset paths
+    const refs = new Set();
+    const re = /["'`(](?:\.\.?\/|\/)*([^"'`)\r\n]+)(?=["'`)`])/g;
+    Object.values(codeStorage).forEach(val => {
+        if (typeof val !== 'string' || !val) return;
+        let m;
+        while ((m = re.exec(val))) refs.add(m[1].replace(/^\/+/, ''));
     });
-    return text;
+    paths.forEach(path => { if (refs.has(path)) ensurePreviewAsset(path); });
+}
+function withMedia(text) {
+    if (!Object.keys(previewAssets).length) return text;
+    return text.replace(/(["'`(])(?:\.\.?\/|\/)*([^"'`)\r\n]+)(?=["'`)`])/g, (m, open, raw) => {
+        const path = raw.replace(/^\/+/, '');
+        return Object.prototype.hasOwnProperty.call(previewAssets, path) ? open + previewAssets[path] : m;
+    });
 }
 let lastPage = 'html'; // the HTML page the user opened last
 function mainPage() {
@@ -1180,6 +1221,7 @@ function mainPage() {
         .sort((a, b) => a.split('/').length - b.split('/').length)[0] || 'html';
 }
 function buildProject() {
+    preparePreviewAssets();
     const page = mainPage();
     const dir = page.slice(0, page.lastIndexOf('/') + 1);
     fileUrls = {};
@@ -1199,10 +1241,14 @@ function buildProject() {
         fileUrls[u] = f.path;
         return u;
     };
-    const html = (codeStorage[page] || '')
+    const rawHtml = codeStorage[page] || '';
+    const html = previewVirtualMode ? rawHtml
+        : rawHtml
         .replace(/(<link\b[^>]*\bhref\s*=\s*["'])([^"']+\.css)(["'])/gi, (m, a, p, z) => byPath(p) ? a + url('text/css', byPath(p)) + z : m)
         .replace(/(<script\b[^>]*\bsrc\s*=\s*["'])([^"']+\.js)(["'])/gi, (m, a, p, z) => byPath(p) ? a.replace('<script', '<script crossorigin="anonymous"') + url('text/javascript', byPath(p)) + z : m);
-    return { html: withMedia(html), css: withMedia(used.css || page !== 'html' ? '' : codeStorage.css), js: withMedia(used.js || page !== 'html' ? '' : codeStorage.js) };
+    const css = previewVirtualMode ? (used.css || page !== 'html' ? '' : codeStorage.css) : withMedia(used.css || page !== 'html' ? '' : codeStorage.css);
+    const js = previewVirtualMode ? (used.js || page !== 'html' ? '' : codeStorage.js) : withMedia(used.js || page !== 'html' ? '' : codeStorage.js);
+    return { html: previewVirtualMode ? html : withMedia(html), css, js };
 }
 const lineMap = { html: 1, js: 1 };
 function errorPlace(d) {
@@ -1211,9 +1257,11 @@ function errorPlace(d) {
     return d.line >= lineMap.js ? ' (JS tab, line ' + (d.line - lineMap.js + 1) + ')' : ' (HTML tab, line ' + (d.line - lineMap.html + 1) + ')';
 }
 // runs inside the preview, before the user's code
-function previewShim() {
+function previewShim(virtual) {
     Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: {
         register: () => Promise.resolve({}), ready: new Promise(() => {}), addEventListener() {} } });
+    // keep preview isolated from the editor's IndexedDB
+    try { Object.defineProperty(window, 'indexedDB', { configurable: true, value: { open() { throw new Error('indexedDB is disabled in preview'); } } }); } catch {}
     ['localStorage', 'sessionStorage'].forEach(name => {
         const data = new Map();
         Object.defineProperty(window, name, { configurable: true, value: {
@@ -1225,25 +1273,27 @@ function previewShim() {
             get length() { return data.size; } } });
     });
     // fetch() of a project file is answered by the editor
-    const realFetch = window.fetch.bind(window), waiting = new Map();
-    let count = 0;
-    window.addEventListener('message', e => {
-        if (e.source !== parent || !e.data || !waiting.has(e.data.cpReply)) return;
-        waiting.get(e.data.cpReply)(e.data);
-        waiting.delete(e.data.cpReply);
-    });
-    window.fetch = (input, options) => {
-        const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-        if (/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(url)) return realFetch(input, options);
-        return new Promise(resolve => {
-            waiting.set(++count, reply => {
-                if (reply.body === null) resolve(new Response('Not found', { status: 404 }));
-                else if (reply.media) resolve(realFetch(reply.body));
-                else resolve(new Response(reply.body, { headers: { 'Content-Type': reply.type } }));
-            });
-            parent.postMessage({ cpFile: url, id: count }, '*');
+    if (!virtual) {
+        const realFetch = window.fetch.bind(window), waiting = new Map();
+        let count = 0;
+        window.addEventListener('message', e => {
+            if (e.source !== parent || !e.data || !waiting.has(e.data.cpReply)) return;
+            waiting.get(e.data.cpReply)(e.data);
+            waiting.delete(e.data.cpReply);
         });
-    };
+        window.fetch = (input, options) => {
+            const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+            if (/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(url)) return realFetch(input, options);
+            return new Promise(resolve => {
+                waiting.set(++count, reply => {
+                    if (reply.body === null && !reply.asset) resolve(new Response('Not found', { status: 404 }));
+                    else if (reply.asset) resolve(realFetch(reply.asset));
+                    else resolve(new Response(reply.body, { headers: { 'Content-Type': reply.type } }));
+                });
+                parent.postMessage({ cpFile: url, id: count }, '*');
+            });
+        };
+    }
 }
 let pageDir = '';
 window.addEventListener('message', e => {
@@ -1252,18 +1302,33 @@ window.addEventListener('message', e => {
     const path = decodeURIComponent(new URL(e.data.cpFile, 'http://x/' + pageDir).pathname.slice(1));
     const key = Object.keys(MAIN).find(k => MAIN[k] === path) || path;
     const media = (store && active().media) || {};
-    let body = null, isMedia = false;
-    if (Object.prototype.hasOwnProperty.call(media, path)) { body = media[path]; isMedia = true; }
+    let body = null, asset = null, type = 'text/plain';
+    if (Object.prototype.hasOwnProperty.call(media, path)) { asset = ensurePreviewAsset(path); }
     else if (Object.prototype.hasOwnProperty.call(codeStorage, key)) body = codeStorage[key];
-    const type = path.endsWith('.json') ? 'application/json' : 'text/plain';
-    frame.postMessage({ cpReply: e.data.id, body, media: isMedia, type }, '*');
+    if (path.endsWith('.json')) type = 'application/json';
+    frame.postMessage({ cpReply: e.data.id, body, asset, type }, '*');
 });
 
-function runCode() {
+// ===== SW VIRTUAL PREVIEW FILESYSTEM =====
+// sw.js serves /__cp_preview__/<run>/<path> from Cache Storage (HTML + text) and
+// IndexedDB (binary media chunks), so ES modules and relative URLs work natively.
+const PREVIEW_PREFIX = location.pathname.replace(/[^/]*$/, '') + '__cp_preview__/';
+const PREVIEW_DOC_CACHE = 'cp-preview-docs-v1';
+let previewRunId = 0, previewRunToken = '';
+async function runCode() {
     codeStorage[currentFile] = editor.getValue();
-    const { html, css, js } = buildProject();
+    let usingSW = false;
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+        try {
+            await navigator.serviceWorker.ready;
+            if (!navigator.serviceWorker.controller) await new Promise(r => setTimeout(r, 200));
+            usingSW = !!navigator.serviceWorker.controller;
+        } catch {}
+    }
+    previewVirtualMode = usingSW;
     const pageName = MAIN[mainPage()] || mainPage();
     pageDir = pageName.slice(0, pageName.lastIndexOf('/') + 1);
+    const { html, css, js } = buildProject();
 
     const output = document.getElementById('consoleOutput');
     output.innerHTML = '<div class="console-line info"><i class="fas fa-play"></i><span>Running...</span><span class="console-timestamp">' + getTime() + '</span></div>';
@@ -1275,31 +1340,91 @@ function runCode() {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>${css}</style>
 <script>
-(${previewShim})();
+(${previewShim})(${usingSW ? 'true' : 'false'});
 window.addEventListener('message', e => {
     if (e.source !== parent || !e.data || typeof e.data.cpEval !== 'string') return;
     try { const r = (0, eval)(e.data.cpEval); if (r !== undefined) parent.postMessage({type:'info',args:['← ' + String(r)]}, '*'); }
     catch(err) { parent.postMessage({type:'error',args:[String(err)]}, '*'); }
 });
 window.onerror = function(msg,src,line,col,err) {
-    parent.postMessage({type:'error',args:['Error: '+msg],line:line,own:!src||src==='about:srcdoc',src:src}, '*');
+    parent.postMessage({type:'error',args:['Error: '+msg],line:line,own:!src||src==='about:srcdoc'||src===location.href,src:src}, '*');
 };
+window.addEventListener('unhandledrejection', e => {
+    parent.postMessage({type:'error',args:['Unhandled rejection: '+(e.reason && e.reason.message ? e.reason.message : String(e.reason))]}, '*');
+});
 const _log=console.log, _err=console.error, _warn=console.warn, _info=console.info;
-console.log = (...a) => { parent.postMessage({type:'log',args:a}, '*'); _log(...a); };
-console.error = (...a) => { parent.postMessage({type:'error',args:a}, '*'); _err(...a); };
-console.warn = (...a) => { parent.postMessage({type:'warn',args:a}, '*'); _warn(...a); };
-console.info = (...a) => { parent.postMessage({type:'info',args:a}, '*'); _info(...a); };
-console.success = (...a) => { parent.postMessage({type:'success',args:a}, '*'); };
+const cleanArg = a => {
+    if (typeof a === 'string') return a.length > 4000 ? a.slice(0,4000) + '… [' + a.length + ' chars]' : a;
+    if (a && typeof a === 'object') {
+        try { const s = JSON.stringify(a); return s && s.length > 4000 ? '[Object ' + s.length + ' chars — truncated]' : a; }
+        catch { return '[Unserializable]'; }
+    }
+    return a;
+};
+const postConsole = (type, a) => parent.postMessage({type, args: a.map(cleanArg)}, '*');
+console.log = (...a) => { postConsole('log', a); _log(...a); };
+console.error = (...a) => { postConsole('error', a); _err(...a); };
+console.warn = (...a) => { postConsole('warn', a); _warn(...a); };
+console.info = (...a) => { postConsole('info', a); _info(...a); };
+console.success = (...a) => { postConsole('success', a); };
 <\/script></head><body>${html}
 <script>
 try { ${js} } catch(e) { parent.postMessage({type:'error',args:[e.toString()]}, '*'); }
 <\/script></body></html>`;
 
-    // remember where the user's code starts, to report their own line numbers
-    lineMap.html = fullCode.slice(0, fullCode.indexOf('</head><body>', fullCode.indexOf('console.success ='))).split('\n').length;
-    lineMap.js = lineMap.html + html.split('\n').length + 1;
+    if (fullCode.length > MAX_SRCDOC_CHARS) {
+        showNotification('⚠️ Preview too large (' + Math.round(fullCode.length / 1048576) + ' MB). Simplify the main page or remove huge inline data.', 'warn');
+        return;
+    }
+    // linear newline count (no multi-MB array allocation)
+    const countLines = str => { let n = 1; for (let i = 0; i < str.length; i++) if (str.charCodeAt(i) === 10) n++; return n; };
+    const headEnd = fullCode.indexOf('</head><body>', fullCode.indexOf('console.success ='));
+    lineMap.html = headEnd >= 0 ? countLines(fullCode.slice(0, headEnd)) : 1;
+    lineMap.js = lineMap.html + countLines(html) + 1;
 
-    document.getElementById('previewFrame').srcdoc = fullCode;
+    const frame = document.getElementById('previewFrame');
+    if (usingSW) {
+        previewRunToken = 'r' + (++previewRunId) + '-' + Date.now().toString(36);
+        const base = location.origin + PREVIEW_PREFIX + previewRunToken + '/';
+        const enc = p => p.split('/').map(encodeURIComponent).join('/');
+        // Sync latest edits + media chunks to IndexedDB so the SW can serve them
+        await persist();
+        const cache = await caches.open(PREVIEW_DOC_CACHE);
+        await cache.put(base + 'preview-meta.json', new Response(JSON.stringify({ pageDir }), {
+            headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } }));
+        await cache.put(base + enc(pageName), new Response(fullCode, {
+            headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } }));
+        const PEMIME = { js:'text/javascript', mjs:'text/javascript', cjs:'text/javascript', json:'application/json', css:'text/css', html:'text/html', htm:'text/html', svg:'image/svg+xml', wasm:'application/wasm', xml:'application/xml', txt:'text/plain' };
+        let cachedBytes = 0;
+        const textEntries = Object.entries(codeStorage).filter(([k, text]) =>
+            typeof text === 'string' && text.length <= 2 * 1024 * 1024 && (MAIN[k] || k) !== pageName);
+        for (let i = 0; i < textEntries.length && cachedBytes < 24 * 1024 * 1024; i += 64) {
+            const batch = [];
+            for (const [k, text] of textEntries.slice(i, i + 64)) {
+                if (cachedBytes + text.length > 24 * 1024 * 1024) break;
+                cachedBytes += text.length;
+                const p = MAIN[k] || k;
+                const mime = PEMIME[(p.split('.').pop() || '').toLowerCase()] || (window.CP_FORMATS && CP_FORMATS.mimeOf(p)) || 'text/plain';
+                batch.push(cache.put(base + enc(p), new Response(text, {
+                    headers: { 'Content-Type': mime, 'Cache-Control': 'no-store' } })));
+            }
+            await Promise.all(batch);
+        }
+        // prune old runs (keep only the last 3)
+        const seen = new Set();
+        const keys = await cache.keys();
+        for (const req of keys) {
+            const m = req.url.match(/__cp_preview__\/(r\d+-[a-z0-9]+)\//i);
+            if (m) seen.add(m[1]);
+        }
+        const tokens = [...seen].sort().slice(0, -3);
+        for (const req of keys) if (tokens.some(t => req.url.includes('/' + t + '/'))) cache.delete(req);
+        frame.removeAttribute('srcdoc');
+        frame.src = base + enc(pageName);
+    } else {
+        frame.removeAttribute('src');
+        frame.srcdoc = fullCode;
+    }
     document.getElementById('previewModal').classList.add('active');
     document.getElementById('statusText').textContent = 'Running ' + pageName + '...';
     setTimeout(() => document.getElementById('statusText').textContent = 'Ready', 1500);
@@ -1332,11 +1457,12 @@ function addConsoleMessage(type, ...args) {
             catch(e) { return String(a); }
         }
         return String(a);
-    }).join(' ');
+    }).join(' ').slice(0, 4000);
 
     line.innerHTML = `<i class="fas ${consoleIcons[type] || 'fa-chevron-right'}"></i><span>${escapeHtml(text)}</span><span class="console-timestamp">${getTime()}</span>`;
 
     const output = document.getElementById('consoleOutput');
+    while (output.children.length >= 300) output.removeChild(output.firstChild);
     output.appendChild(line);
     applyFilter();
     output.scrollTop = output.scrollHeight;
@@ -1392,7 +1518,7 @@ consoleInput.addEventListener('keydown', (e) => {
         historyIndex = -1;
         addConsoleMessage('log', '> ' + val);
         const win = document.getElementById('previewFrame').contentWindow;
-        if (document.getElementById('previewFrame').srcdoc) win.postMessage({ cpEval: val }, '*');
+        if (previewRunToken || document.getElementById('previewFrame').srcdoc) win.postMessage({ cpEval: val }, '*');
         else addConsoleMessage('warn', 'Press Run first');
         consoleInput.value = '';
     }
@@ -2108,7 +2234,7 @@ importInput.addEventListener('change', async () => {
             const key = keyOf(path);
             if (window.CP_FORMATS && CP_FORMATS.looksText(path, bytes)) {
                 codeStorage[key] = new TextDecoder('utf-8').decode(bytes);
-                if (!MAIN[key] && !openTabs.includes(key)) openTabs.push(key);
+                pushOpenTab(key);
                 if (!firstTextPath && !MAIN[key]) firstTextPath = key;
                 textCount++;
             } else {
@@ -2136,20 +2262,52 @@ const dbReady = new Promise((res, rej) => {
 function dbRun(mode, fn) {
     return dbReady.then(db => new Promise((res, rej) => {
         const tx = db.transaction('kv', mode);
-        const req = fn(tx.objectStore('kv'));
-        tx.oncomplete = () => res(req.result);
+        let req;
+        try { req = fn(tx.objectStore('kv')); } catch (err) { rej(err); return; }
+        tx.oncomplete = () => res(req && 'result' in req ? req.result : undefined);
         tx.onerror = () => rej(tx.error);
     }));
 }
 const active = () => store.projects.find(p => p.id === store.activeId);
 const keyOf = path => Object.keys(MAIN).find(k => MAIN[k] === path) || path;
 const savedMedia = new Map(); // project id -> what is already on disk
+const MEDIA_CHUNK_CHARS = 2 * 1024 * 1024;
+function mediaChunksOf(entries) {
+    const chunks = [];
+    let cur = {}, size = 0;
+    for (const [k, v] of entries) {
+        if (size && size + v.length > MEDIA_CHUNK_CHARS) { chunks.push(cur); cur = {}; size = 0; }
+        cur[k] = v; size += v.length;
+    }
+    if (Object.keys(cur).length) chunks.push(cur);
+    return chunks;
+}
 function saveMedia(p) {
     const now = Object.entries(p.media || {});
     const old = savedMedia.get(p.id) || [];
     if (now.length === old.length && now.every(([k, v], i) => old[i][0] === k && old[i][1] === v)) return Promise.resolve();
     savedMedia.set(p.id, now);
-    return dbRun('readwrite', os => os.put(p.media, 'media:' + p.id)).catch(e => { savedMedia.delete(p.id); throw e; });
+    const prefix = 'media:' + p.id;
+    const chunks = mediaChunksOf(now);
+    p.mediaChunks = chunks.length;
+    return dbRun('readwrite', os => {
+        const cur = os.openCursor(IDBKeyRange.bound(prefix + ':', prefix + ';'));
+        cur.onsuccess = () => { const c = cur.result; if (c) { c.delete(); c.continue(); } };
+        chunks.forEach((ch, i) => os.put(ch, prefix + ':' + i));
+    }).catch(e => { savedMedia.delete(p.id); throw e; });
+}
+function loadMedia(p) {
+    const prefix = 'media:' + p.id;
+    const n = p.mediaChunks || 0;
+    if (!n) return dbRun('readonly', os => os.get(prefix)).then(media => {
+        if (media) { p.media = media; savedMedia.set(p.id, Object.entries(media)); }
+    });
+    p.media = {};
+    const jobs = [];
+    for (let i = 0; i < n; i++) jobs.push(dbRun('readonly', os => os.get(prefix + ':' + i)).then(ch => {
+        if (ch) Object.assign(p.media, ch);
+    }));
+    return Promise.all(jobs).then(() => savedMedia.set(p.id, Object.entries(p.media)));
 }
 function persist() {
     if (!store) return Promise.resolve();
@@ -2260,7 +2418,7 @@ function addMedia(folder) {
             if (window.CP_FORMATS && CP_FORMATS.looksText(path, bytes)) {
                 const text = new TextDecoder('utf-8').decode(bytes);
                 codeStorage[keyOf(path)] = text;
-                if (!MAIN[keyOf(path)] && !openTabs.includes(keyOf(path))) openTabs.push(keyOf(path));
+                pushOpenTab(keyOf(path));
             } else {
                 const mime = (window.CP_FORMATS && CP_FORMATS.mimeOf(path)) || 'application/octet-stream';
                 p.media[path] = 'data:' + mime + ';base64,' + arrayToBase64(bytes);
@@ -2382,6 +2540,76 @@ function row(text, depth, onOpen, actions, on) {
     });
     document.getElementById('projectList').appendChild(div);
 }
+const expandedDirs = new Set();
+const dirLimits = new Map();
+function buildTreeIndex(p) {
+    const children = new Map();
+    const dirOf = path => path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
+    const add = (full, kind) => {
+        const name = full.slice(0, -1).split('/').pop().replace(/\/$/, '');
+        const d = dirOf(full);
+        if (!children.has(d)) children.set(d, []);
+        children.get(d).push({ name, full, kind });
+    };
+    (p.folders || []).forEach(f => add(f.replace(/\/+$/, ''), 'folder'));
+    Object.keys(p.media || {}).forEach(path => add(path, 'asset'));
+    Object.keys(codeStorage).filter(k => codeStorage[k] || !(p.hidden || []).includes(MAIN[k]))
+        .forEach(k => add(MAIN[k] || k, 'text'));
+    children.forEach(list => list.sort((a, b) =>
+        (a.kind === 'folder' ? 0 : 1) - (b.kind === 'folder' ? 0 : 1) || a.name.localeCompare(b.name)));
+    return children;
+}
+function renderTreeDir(children, dir, depth, p) {
+    const items = children.get(dir) || [];
+    const limit = dirLimits.get(dir) || (dir === '' ? 120 : 80);
+    items.slice(0, limit).forEach(item => {
+        if (item.kind === 'folder') {
+            const open = expandedDirs.has(item.full);
+            row((open ? '📂 ' : '📁 ') + item.name, depth, () => {
+                open ? expandedDirs.delete(item.full) : expandedDirs.add(item.full);
+                renderProjects();
+            }, [
+                ['+📄', () => newEntry(item.full + '/', true)],
+                ['+📎', () => addMedia(item.full + '/')],
+                ['✕', async () => {
+                    if (!await askConfirm('Delete folder?', item.full + ' and everything in it')) return;
+                    Object.keys(codeStorage).filter(k => k.startsWith(item.full + '/')).forEach(k => { if (k === currentFile) openFile('html'); delete codeStorage[k]; delete docs[k]; });
+                    Object.keys(p.media || {}).filter(k => k.startsWith(item.full + '/')).forEach(k => delete p.media[k]);
+                    p.folders = p.folders.filter(x => x !== item.full + '/' && !x.startsWith(item.full + '/'));
+                    expandedDirs.delete(item.full);
+                    changed();
+                }]
+            ]);
+            if (open) renderTreeDir(children, item.full, depth + 1, p);
+        } else if (item.kind === 'asset') {
+            row((window.CP_FORMATS ? CP_FORMATS.iconOf(item.full) : '📎') + ' ' + item.name, depth, () => showMedia(item.full), [
+                ['✕', async () => {
+                    if (!await askConfirm('Delete file?', item.full)) return;
+                    delete p.media[item.full];
+                    changed();
+                }]
+            ]);
+        } else {
+            const key = keyOf(item.full);
+            row((window.CP_FORMATS ? CP_FORMATS.iconOf(item.full) : '📄') + ' ' + item.name, depth, () => {
+                if (window.CP_FORMATS && CP_FORMATS.isModel(item.full)) openModelTester(item.full);
+                else { openFile(key); drawer(false); }
+            }, MAIN[key] ? [] : [
+                ['✕', async () => {
+                    if (!await askConfirm('Delete file?', item.full)) return;
+                    if (key === currentFile) openFile('html');
+                    delete codeStorage[key];
+                    delete docs[key];
+                    changed();
+                }]
+            ], key === currentFile);
+        }
+    });
+    if (items.length > limit) row('▸ Show ' + (items.length - limit) + ' more…', depth, () => {
+        dirLimits.set(dir, limit + 120);
+        renderProjects();
+    }, []);
+}
 function renderProjects() {
     if (!store) return;
     if (viewId !== store.activeId) viewId = null;
@@ -2389,7 +2617,7 @@ function renderProjects() {
     document.getElementById('projectList').innerHTML = '';
     document.querySelector('.proj-head b').textContent = viewId ? 'Project' : 'Projects';
     if (!viewId) {
-        store.projects.forEach(p => row('📁 ' + p.name, 0, () => {
+        store.projects.slice(0, 100).forEach(p => row('📁 ' + p.name, 0, () => {
             if (p.id !== store.activeId) { persist(); loadProject(p.id); }
             viewId = p.id;
             changed();
@@ -2397,69 +2625,32 @@ function renderProjects() {
         return;
     }
     row('← All Projects', 0, () => { viewId = null; renderProjects(); }, []);
-    [active()].forEach(p => {
-        row('📂 ' + p.name, 0, () => {}, [
-            ['✎', async () => { const n = await askName('Rename project', p.name); if (n) { p.name = n; changed(); } }],
-            ['✕', async () => {
-                if (store.projects.length === 1) return showNotification('⚠️ Keep at least one project', 'warn');
-                if (!await askConfirm('Delete project?', p.name)) return;
-                persist();
-                store.projects = store.projects.filter(x => x !== p);
-                dbRun('readwrite', os => os.delete('media:' + p.id)).catch(() => {});
-                loadProject(store.projects[0].id);
-                viewId = null;
-                changed();
-            }]
-        ], true);
-        const paths = Object.keys(codeStorage).filter(k => codeStorage[k] || !(p.hidden || []).includes(MAIN[k])).map(k => MAIN[k] || k);
-        const walk = (dir, depth) => {
-            const direct = x => x.startsWith(dir) && !x.slice(dir.length).includes('/');
-            p.folders.filter(direct).sort().forEach(f => {
-                row('📁 ' + f.slice(dir.length), depth, () => {}, [
-                    ['+📄', () => newEntry(f + '/', true)],
-                    ['+📎', () => addMedia(f + '/')],
-                    ['✕', async () => {
-                        if (!await askConfirm('Delete folder?', f + ' and everything in it')) return;
-                        Object.keys(codeStorage).filter(k => k.startsWith(f + '/')).forEach(k => { if (k === currentFile) openFile('html'); delete codeStorage[k]; delete docs[k]; });
-                        Object.keys(p.media || {}).filter(k => k.startsWith(f + '/')).forEach(k => delete p.media[k]);
-                        p.folders = p.folders.filter(x => x !== f && !x.startsWith(f + '/'));
-                        changed();
-                    }]
-                ]);
-                walk(f + '/', depth + 1);
-            });
-            Object.keys(p.media || {}).filter(direct).sort().forEach(path => {
-                row((window.CP_FORMATS ? CP_FORMATS.iconOf(path) : '📎') + ' ' + path.slice(dir.length), depth, () => showMedia(path), [
-                    ['✕', async () => {
-                        if (!await askConfirm('Delete file?', path)) return;
-                        delete p.media[path];
-                        changed();
-                    }]
-                ]);
-            });
-            paths.filter(direct).sort().forEach(path => {
-                const key = keyOf(path);
-                row((window.CP_FORMATS ? CP_FORMATS.iconOf(path) : '📄') + ' ' + path.slice(dir.length), depth, () => { if (window.CP_FORMATS && CP_FORMATS.isModel(path)) openModelTester(path); else { openFile(key); drawer(false); } }, MAIN[key] ? [] : [
-                    ['✕', async () => {
-                        if (!await askConfirm('Delete file?', path)) return;
-                        if (key === currentFile) openFile('html');
-                        delete codeStorage[key];
-                        delete docs[key];
-                        changed();
-                    }]
-                ], key === currentFile);
-            });
-        };
-        walk('', 1);
-        row('', 1, () => {}, [['+ File', () => newEntry('', true)], ['+ Folder', () => newEntry('', false)], ['+ Any File', () => addMedia('')]]);
-    });
+    const p = active();
+    row('📂 ' + p.name, 0, () => {}, [
+        ['✎', async () => { const n = await askName('Rename project', p.name); if (n) { p.name = n; changed(); } }],
+        ['✕', async () => {
+            if (store.projects.length === 1) return showNotification('⚠️ Keep at least one project', 'warn');
+            if (!await askConfirm('Delete project?', p.name)) return;
+            persist();
+            store.projects = store.projects.filter(x => x !== p);
+            dbRun('readwrite', os => {
+                os.delete('media:' + p.id);
+                const cur = os.openCursor(IDBKeyRange.bound('media:' + p.id + ':', 'media:' + p.id + ';'));
+                cur.onsuccess = () => { const c = cur.result; if (c) { c.delete(); c.continue(); } };
+            }).catch(() => {});
+            loadProject(store.projects[0].id);
+            viewId = null;
+            changed();
+        }]
+    ], true);
+    const children = buildTreeIndex(p);
+    renderTreeDir(children, '', 1, p);
+    row('', 1, () => {}, [['+ File', () => newEntry('', true)], ['+ Folder', () => newEntry('', false)], ['+ Any File', () => addMedia('')]]);
 }
 document.getElementById('btnNewProject').addEventListener('click', newProject);
 dbRun('readonly', os => os.get('store')).then(saved => {
     if (saved) {
-        return Promise.all(saved.projects.map(p => dbRun('readonly', os => os.get('media:' + p.id)).then(media => {
-            if (media) { p.media = media; savedMedia.set(p.id, Object.entries(media)); }
-        }))).then(() => { store = saved; loadProject(store.activeId); });
+        return Promise.all(saved.projects.map(loadMedia)).then(() => { store = saved; loadProject(store.activeId); });
     }
     codeStorage[currentFile] = editor.getValue();
     store = { activeId: 1, projects: [{ id: 1, name: 'My Project', folders: [], files: {} }] };
@@ -2489,13 +2680,22 @@ async function importZip(file) {
         if (!entries.every(e => e.name.startsWith(dir))) break;
         strip = dir.length;
     }
+    // Essential web files first, then other text, then binary assets
+    const priority = name => {
+        const low = name.toLowerCase(), e = window.CP_FORMATS ? CP_FORMATS.ext(name) : '.' + low.split('.').pop();
+        if (['index.html', 'style.css', 'script.js', 'package.json'].includes(low.split('/').pop())) return 0;
+        if (['.html', '.htm', '.css', '.js', '.json', '.md'].includes(e)) return 1;
+        if (window.CP_FORMATS && CP_FORMATS.isTextPath(name)) return 2;
+        return 3;
+    };
+    entries.sort((a, b) => priority(a.name) - priority(b.name) || a.name.length - b.name.length);
     const files = {}, media = {}, folders = new Set(), skipped = [];
     let total = 0;
     const bar = progressBox();
     try {
     for (const [index, entry] of entries.entries()) {
-        bar.set('Importing ' + (index + 1) + ' / ' + entries.length);
-        if (index % 10 === 0) await new Promise(r => setTimeout(r));
+        bar.set('Importing ' + (index + 1) + ' / ' + entries.length + (priority(entry.name) === 3 ? ' (assets)' : ' (files)'));
+        if (index % 8 === 0) await new Promise(r => setTimeout(r)); // yield to keep UI alive
         const path = entry.name.slice(strip).replace(/^\/+/, '').replace(/[\\<>:"|?*#]/g, '_');
         if (path.split('/').includes('..')) { skipped.push(path + ' (unsafe path)'); continue; }
         const bytes = await entry.async('uint8array');
