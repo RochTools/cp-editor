@@ -35,29 +35,21 @@
   button.primary { color:#06131b;border:0;background:linear-gradient(135deg,#69e0ff,#8d9bff); }
   button:disabled { opacity:.4;cursor:not-allowed }
   .side-card { padding:16px;display:flex;flex-direction:column;gap:14px }
-  .upload { border:1px dashed #46627e;background:#13243a;border-radius:14px;padding:19px 12px;text-align:center;cursor:pointer;transition:.15s }
-  .upload:hover,.upload.drag { border-color:var(--accent);background:#18334b }
-  .upload-icon { font-size:29px;margin-bottom:6px }
-  .upload strong { display:block;font-size:13px }
-  .upload small { display:block;color:var(--muted);font-size:11px;margin-top:5px }
   .section-title { font-size:11px;text-transform:uppercase;letter-spacing:1.1px;color:#9aacc7;font-weight:750;margin-bottom:8px }
-  .formats { display:flex;gap:6px;flex-wrap:wrap }
-  .format { border:1px solid #2c405b;background:#14233a;color:#c4d3e9;border-radius:7px;padding:5px 8px;font-size:10px;font-weight:700 }
-  .hint { color:var(--muted);font-size:11px;margin:0 }
   .info { display:grid;gap:8px }
   .info-row { display:flex;justify-content:space-between;gap:8px;font-size:12px }
   .info-row span:first-child { color:var(--muted) }
   .info-row span:last-child { text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums }
-  .note { margin-top:auto;padding:10px;border-radius:10px;background:#101e32;color:#9fb2cc;font-size:10px;line-height:1.5 }
   #fileInput { display:none }
+  .add { display:none;font-size:24px;line-height:1;cursor:pointer }
+  #stage.drag { outline:2px dashed var(--accent);outline-offset:-6px }
   #message { min-height:17px;color:#9ee8ff;font-size:11px }
   @media(max-width:760px) {
     .app{padding:15px 12px 20px}
     .workspace{grid-template-columns:1fr}
     #stage{height:55vh;min-height:300px;max-height:500px}
     .side-card{display:grid;grid-template-columns:1fr 1fr;gap:13px}
-    .side-card .upload,.side-card .stats,.side-card .note,.side-card #message{grid-column:1/-1}
-    .side-card .formats-block{grid-column:1/-1}
+    .side-card .stats,.side-card #message{grid-column:1/-1}
     .tag{display:none}
   }
   @media(max-width:390px){.side-card{grid-template-columns:1fr}.side-card>*{grid-column:1/-1}}
@@ -79,13 +71,13 @@
       <div class="viewer-head">
         <div class="model-name" id="modelName">No model loaded</div>
         <div class="status" id="status">Waiting for file</div>
+        <label class="add" id="addBtn" for="fileInput" title="Open model">＋</label>
       </div>
       <div id="stage">
         <div class="empty" id="empty">
           <div class="empty-inner">
             <div class="cube">⬡</div>
             <h2>Your 3D model appears here</h2>
-            <p>Upload a GLB, GLTF, OBJ or STL file to get started.</p>
           </div>
         </div>
       </div>
@@ -97,18 +89,7 @@
     </section>
 
     <aside class="side-card">
-      <label class="upload" id="dropZone" for="fileInput">
-        <div class="upload-icon">＋</div>
-        <strong>Upload 3D Model</strong>
-        <small>Tap to choose a file or drag it here</small>
-        <small>From your phone or computer</small>
-      </label>
       <input id="fileInput" type="file" accept=".glb,.gltf,.obj,.stl,model/gltf-binary,model/gltf+json" />
-
-      <div class="formats-block">
-        <div class="section-title">Supported formats</div>
-        <div class="formats"><span class="format">.GLB</span><span class="format">.GLTF</span><span class="format">.OBJ</span><span class="format">.STL</span></div>
-      </div>
 
       <div class="stats">
         <div class="section-title">Model information</div>
@@ -120,7 +101,6 @@
         </div>
       </div>
       <div id="message"></div>
-      <div class="note">Tip: Drag to rotate, pinch or scroll to zoom, and use two fingers / right mouse button to pan. For the first version, GLTF files should have their resources embedded; separate texture files are not loaded.</div>
     </aside>
   </main>
 </div>
@@ -134,7 +114,8 @@ import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 
 const stage = document.getElementById('stage');
 const fileInput = document.getElementById('fileInput');
-const dropZone = document.getElementById('dropZone');
+const dropZone = stage; // drag & drop on the viewer itself
+if (window.parent === window) document.getElementById('addBtn').style.display = 'block'; // standalone page
 const empty = document.getElementById('empty');
 const statusEl = document.getElementById('status');
 const modelName = document.getElementById('modelName');
@@ -208,6 +189,19 @@ function disposeObject(object) {
   });
 }
 
+// Place the camera so the whole model fills the viewer (portrait screens included).
+function fitView() {
+  if (!currentModel) return;
+  const sphere = new THREE.Box3().setFromObject(currentModel).getBoundingSphere(new THREE.Sphere());
+  const r = sphere.radius || 1;
+  const vHalf = THREE.MathUtils.degToRad(camera.fov / 2);
+  const hHalf = Math.atan(Math.tan(vHalf) * camera.aspect);
+  const distance = r / Math.sin(Math.min(vHalf, hHalf)) * 1.05;
+  camera.position.copy(new THREE.Vector3(0.9, 0.65, 1.1).normalize().multiplyScalar(distance));
+  controls.target.set(0, 0, 0);
+  controls.update();
+}
+
 function setModel(object, file, format) {
   if (currentModel) {
     scene.remove(currentModel);
@@ -223,17 +217,13 @@ function setModel(object, file, format) {
   const center = box.getCenter(new THREE.Vector3());
   currentModel.position.sub(center);
   const maxDim = Math.max(size.x, size.y, size.z) || 1;
-  const distance = maxDim / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5))) * 1.65;
-
   scene.add(currentModel);
-  camera.position.set(distance * 0.9, distance * 0.65, distance * 1.1);
   camera.near = Math.max(maxDim / 10000, 0.001);
   camera.far = Math.max(maxDim * 100, 100);
   camera.updateProjectionMatrix();
-  controls.target.set(0, 0, 0);
   controls.minDistance = maxDim * 0.015;
   controls.maxDistance = maxDim * 30;
-  controls.update();
+  fitView();
 
   // Make geometry visible even when a file has no material.
   currentModel.traverse(child => {
@@ -335,16 +325,7 @@ fileInput.addEventListener('change', e => {
 }));
 dropZone.addEventListener('drop', e => loadFile(e.dataTransfer?.files?.[0]));
 
-document.getElementById('resetBtn').addEventListener('click', () => {
-  if (!currentModel) return;
-  const box = new THREE.Box3().setFromObject(currentModel);
-  const size = box.getSize(new THREE.Vector3());
-  const maxDim = Math.max(size.x, size.y, size.z) || 1;
-  const distance = maxDim / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5))) * 1.65;
-  camera.position.set(distance * 0.9, distance * 0.65, distance * 1.1);
-  controls.target.set(0,0,0);
-  controls.update();
-});
+document.getElementById('resetBtn').addEventListener('click', fitView);
 document.getElementById('gridBtn').addEventListener('click', e => {
   gridVisible = !gridVisible; grid.visible = gridVisible;
   e.currentTarget.textContent = gridVisible ? '▦ Hide grid' : '▦ Show grid';

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'codeplay-pro-v36';
+const CACHE_NAME = 'codeplay-pro-v40';
 const PREVIEW_MARK = '__cp_preview__/';
 const PREVIEW_DOCS = 'cp-preview-docs-v1';
 const MIME = {
@@ -81,6 +81,41 @@ async function servePreview(req) {
 
 const ASSETS = [
     './index.html',
+    './css/base.css',
+    './css/editor.css',
+    './css/console.css',
+    './css/preview.css',
+    './css/panels.css',
+    './css/selection.css',
+    './css/security.css',
+    './js/01-pwa-splash.js',
+    './js/02-default-code.js',
+    './js/03-storage.js',
+    './js/04-editor-init.js',
+    './js/05-files.js',
+    './js/06-error-checker.js',
+    './js/07-run-code.js',
+    './js/08-virtual-preview.js',
+    './js/09-console.js',
+    './js/10-preview.js',
+    './js/11-search-replace.js',
+    './js/12-edit-actions.js',
+    './js/13-touch-selection.js',
+    './js/14-toolbar.js',
+    './js/15-snippets.js',
+    './js/16-settings.js',
+    './js/17-menu-keys.js',
+    './js/18-import.js',
+    './js/19-projects.js',
+    './js/20-project-actions.js',
+    './js/21-media-viewer.js',
+    './js/22-file-tree.js',
+    './js/23-zip.js',
+    './js/24-notifications.js',
+    './js/25-pwa-install.js',
+    './js/26-welcome-shortcuts.js',
+    './js/27-security-scanner.js',
+    './js/28-boot.js',
     './manifest.json',
     './format-registry.js',
     'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/mode/loadmode.min.js',
