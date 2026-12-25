@@ -1,0 +1,8 @@
+        /* ===== PREVIEW ===== */
+        .preview-modal { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:#000; z-index:10000; flex-direction:column; }
+        .preview-modal.active { display:flex; }
+        .preview-header { background:var(--dark); padding:calc(env(safe-area-inset-top,0px) + 4px) 8px 4px; display:flex; align-items:center; gap:8px; flex-shrink:0; border-bottom:1px solid var(--border); }
+        .preview-header select, .preview-header button { background:var(--card); color:white; border:1px solid var(--border); border-radius:6px; padding:6px 10px; font-size:0.82rem; }
+        .preview-header select { flex:1; min-width:0; }
+        .preview-wrapper { flex:1; min-height:0; position:relative; overflow:hidden; background:#111; }
+        .preview-frame { position:absolute; border:0; background:white; width:100%; height:100%; top:0; left:0; transform-origin:top left; }

@@ -1,0 +1,39 @@
+        /* ===== CONSOLE ===== */
+        .console-container {
+            background: #0f0f1a;
+            border-top: 1px solid var(--border);
+            height: 0; overflow: hidden;
+            transition: height 0.3s cubic-bezier(0.4,0,0.2,1);
+            display: flex; flex-direction: column;
+            flex-shrink: 0;
+        }
+        .console-container.open { height:35vh; }
+        .console-header {
+            background: var(--dark); padding:8px 12px;
+            display:flex; justify-content:space-between; align-items:center;
+            border-bottom:1px solid var(--border);
+        }
+        .console-header h3 { font-size:0.85rem; color:var(--accent); display:flex; align-items:center; gap:6px; font-family:'Rajdhani',sans-serif; letter-spacing:1px; }
+        .console-actions { display:flex; gap:6px; }
+        .console-btn { background:transparent; border:1px solid #333; color:var(--text); padding:4px 10px; border-radius:6px; font-size:0.75rem; cursor:pointer; display:flex;align-items:center;gap:4px;transition:all 0.15s; font-family:'Rajdhani',sans-serif; }
+        .console-btn:hover { border-color:var(--primary); color:white; }
+        .console-btn:active { transform:scale(0.95); }
+        .console-filter { display:flex; gap:4px; padding:6px 12px; border-bottom:1px solid rgba(255,255,255,0.05); background:#0f0f1a; }
+        .filter-btn { background:transparent; border:1px solid #2a2a3e; color:var(--muted); padding:3px 10px; border-radius:4px; font-size:0.72rem; cursor:pointer; font-family:'JetBrains Mono',monospace; transition:all 0.15s; }
+        .filter-btn.active { background:rgba(124,58,237,0.2); border-color:var(--primary); color:white; }
+        .console-output { flex:1; overflow-y:auto; padding:8px 12px; font-family:'JetBrains Mono',monospace; font-size:0.8rem; -webkit-overflow-scrolling:touch; }
+        .console-output::-webkit-scrollbar { width:4px; }
+        .console-output::-webkit-scrollbar-track { background:transparent; }
+        .console-output::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+        .console-line { padding:5px 8px; margin:2px 0; border-radius:4px; display:flex; gap:8px; word-break:break-word; align-items:flex-start; border-left:2px solid transparent; }
+        .console-line.log { color:#e2e8f0; border-left-color:#4a5568; }
+        .console-line.error { color:#fca5a5; background:rgba(239,68,68,0.08); border-left-color:#ef4444; }
+        .console-line.warn { color:#fde68a; background:rgba(245,158,11,0.08); border-left-color:#f59e0b; }
+        .console-line.info { color:#93c5fd; background:rgba(59,130,246,0.08); border-left-color:#3b82f6; }
+        .console-line.success { color:#86efac; background:rgba(16,185,129,0.08); border-left-color:#10b981; }
+        .console-line i { margin-top:2px; flex-shrink:0; font-size:0.75rem; }
+        .console-timestamp { color:#4a5568; font-size:0.7rem; flex-shrink:0; margin-top:2px; }
+        .console-input-row { display:flex; padding:6px 12px; border-top:1px solid rgba(255,255,255,0.05); gap:8px; align-items:center; }
+        .console-input { flex:1; background:rgba(255,255,255,0.04); border:1px solid #2a2a3e; color:white; padding:6px 10px; border-radius:6px; font-family:'JetBrains Mono',monospace; font-size:0.8rem; outline:none; }
+        .console-input:focus { border-color:var(--primary); }
+        .console-run-btn { background:var(--primary); border:none; color:white; padding:6px 12px; border-radius:6px; font-size:0.75rem; cursor:pointer; font-family:'Rajdhani',sans-serif; font-weight:600; }
