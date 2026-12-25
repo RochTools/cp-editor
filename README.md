@@ -1,4 +1,4 @@
-🚀 Code Playground Pro
+## Code Playground Pro
 
 A Mobile-Friendly Web IDE for HTML, CSS & JavaScript
 
@@ -6,10 +6,9 @@ Code Playground Pro is a lightweight, browser-based code editor designed to make
 
 It provides a coding environment with live preview, a built-in JavaScript console, custom mobile text selection, project management, and developer-friendly editing tools.
 
-✨ Features
+## Features
 
-💻 Code Editor
-
+- Code Editor
 - HTML, CSS, and JavaScript editors.
 - CodeMirror 5 syntax highlighting.
 - Auto-closing HTML tags and brackets.
@@ -20,7 +19,7 @@ It provides a coding environment with live preview, a built-in JavaScript consol
 - Live syntax checking with JSHint.
 - Multiple editor themes.
 
-📱 Custom Mobile Experience
+## Custom Mobile Experience
 
 - Custom double-tap text selection.
 - Custom floating selection toolbar.
@@ -29,7 +28,7 @@ It provides a coding environment with live preview, a built-in JavaScript consol
 - Mobile coding keyboard toolbar.
 - Mobile-friendly interface.
 
-🖥️ Live Preview
+## Live Preview
 
 - Instant code execution.
 - Responsive device presets.
@@ -37,7 +36,7 @@ It provides a coding environment with live preview, a built-in JavaScript consol
 - Preview rotation.
 - Sandboxed iframe execution.
 
-🛠️ Developer Tools
+## Developer Tools
 
 - Built-in JavaScript Console.
 - Log, Error, Warning, and Info filters.
@@ -46,7 +45,7 @@ It provides a coding environment with live preview, a built-in JavaScript consol
 - Security Scanner.
 - Undo and Redo.
 
-📂 Project Management
+## Project Management
 
 - Multiple projects.
 - File and folder management.
@@ -54,7 +53,7 @@ It provides a coding environment with live preview, a built-in JavaScript consol
 - Import HTML, CSS, JavaScript, and TXT files.
 - Export projects as a standalone HTML file.
 
-⚙️ Settings
+## Settings
 
 - Adjustable font size.
 - Line wrapping.
@@ -64,7 +63,7 @@ It provides a coding environment with live preview, a built-in JavaScript consol
 - Auto-run option.
 - Dracula, Monokai, and Material themes.
 
-📲 Progressive Web App
+## Progressive Web App
 
 - PWA support.
 - Web App Manifest.
@@ -72,7 +71,7 @@ It provides a coding environment with live preview, a built-in JavaScript consol
 - Installable application experience.
 - Offline caching support.
 
-🛡️ Security
+## Security
 
 The editor includes a basic static Security Scanner that checks code for potentially suspicious patterns.
 
@@ -80,7 +79,7 @@ The live preview uses a sandboxed iframe to provide an additional isolation laye
 
 Note: The Security Scanner is not a complete security audit, and sandboxing does not guarantee that all code is safe.
 
-🚀 Getting Started
+## Getting Started
 
 1. Download or clone this repository.
 2. Open the project through a local web server or HTTPS hosting.
@@ -92,18 +91,18 @@ No build tools or package installation are required.
 
 External libraries are loaded through CDN links, so an internet connection is required to load those dependencies.
 
-📌 Current Limitations
+## Current Limitations
 
 - ZIP project import and export are not implemented yet.
 - Current file import supports HTML, CSS, JavaScript, and TXT files.
 - Export currently generates a standalone HTML file.
 - Custom touch-selection behavior may vary across browsers and devices.
 
-🤝 Contributing
+## Contributing
 
 Code Playground Pro is an open-source project, and contributions are welcome!
 
-You can help by:
+## You can help by:
 
 - Reporting bugs.
 - Testing on different mobile devices.
@@ -115,7 +114,7 @@ You can help by:
 
 Every contribution can help make this project better.
 
-🗺️ Future Plans
+## Future Plans
 
 - Complete ZIP project import and export.
 - Improved cross-browser touch and pointer support.
@@ -123,7 +122,7 @@ Every contribution can help make this project better.
 - More editor customization.
 - Additional developer tools.
 
-🧰 Technologies Used
+## Technologies Used
 
 - HTML5
 - CSS3
@@ -135,10 +134,30 @@ Every contribution can help make this project better.
 - Service Workers
 - Progressive Web App (PWA)
 
-⭐ Support the Project
+## Third-Party Credits
+CodeMirror 5
+This project uses CodeMirror 5 as its code editor component.
+CodeMirror is an open-source project created by Marijn Haverbeke and contributors
+
+- CodeMirror is an open-source project created by Marijn Haverbeke and contributors.
+Project: CodeMirror
+## Version: 5.65.2
+Website: https://codemirror.net/5/
+License: MIT License
+Copyright: Copyright (C) 2017 by Marijn Haverbeke and others.
+The CodeMirror project is used under its original MIT License. All rights to CodeMirror belong to their respective authors and contributors.
+
+## Official Links:
+Website: https://codemirror.net/5/
+Source Code: https://github.com/codemirror/codemirror5
+License: https://github.com/codemirror/codemirror5/blob/master/LICENSE
+
+
+
+## Support the Project
 
 If you find Code Playground Pro useful, consider giving the repository a star ⭐ and contributing to its development.
 
 Built for Mobile. Designed for Desktop. Open for Everyone.
 
-Let's make coding easier on every device! 🚀
+Let's make coding easier on every device! 
