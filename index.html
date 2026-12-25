@@ -46,6 +46,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/lint/lint.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jshint/2.13.6/jshint.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/mode/loadmode.min.js"></script>
     <script src="./format-registry.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Rajdhani:wght@500;600;700&display=swap');
@@ -95,16 +96,7 @@
         @keyframes pulse { 0%,100%{transform:translate(-50%,-50%) scale(1)} 50%{transform:translate(-50%,-50%) scale(1.2)} }
         @keyframes fadeOut { to{opacity:0;visibility:hidden} }
 
-        .splash-logo {
-            width:110px; height:110px;
-            background: linear-gradient(135deg, #7c3aed, #a855f7);
-            border-radius:28px;
-            display:flex; align-items:center; justify-content:center;
-            font-size:55px;
-            box-shadow: 0 0 60px rgba(124,58,237,0.6), 0 20px 40px rgba(0,0,0,0.4);
-            animation: bounceIn 0.9s cubic-bezier(0.34,1.56,0.64,1);
-            position:relative; z-index:1;
-        }
+        .splash-logo { font-size:64px; line-height:1; position:relative; z-index:1; animation:slideUp 0.6s ease backwards; }
         @keyframes bounceIn {
             0%{transform:scale(0) rotate(-180deg);opacity:0}
             60%{transform:scale(1.15) rotate(8deg)}
@@ -538,15 +530,12 @@
 <!-- Splash Screen -->
 <div class="splash-screen" id="splashScreen">
     <div class="splash-bg"></div>
-    <div class="splash-logo">⚡</div>
-    <h1 class="splash-title">CODE PLAYGROUND</h1>
-    <p class="splash-subtitle">PRO EDITION</p>
+    <h1 class="splash-title">CP editor</h1>
     <div class="splash-loader">
         <div class="splash-dot"></div>
         <div class="splash-dot"></div>
         <div class="splash-dot"></div>
     </div>
-    <div class="splash-version">v2.0 PRO • Made with 🔥</div>
 </div>
 
 <!-- Main App -->
@@ -599,7 +588,7 @@
 </div>
 
 <section id="securityReportInline" style="display:none;margin:10px 12px;padding:14px;background:#111827;color:#e5e7eb;border:1px solid #0e7490;border-radius:12px;max-height:45vh;overflow:auto;position:relative;z-index:50;">
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><strong>🛡️ Security Scan Report</strong><button id="securityInlineClose" type="button" style="background:#374151;color:white;border:0;border-radius:7px;padding:6px 10px">Close ×</button></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><strong><i class="fas fa-shield-alt"></i> Security Scan Report</strong><button id="securityInlineClose" type="button" style="background:#374151;color:white;border:0;border-radius:7px;padding:6px 10px">Close ×</button></div>
   <div id="securityInlineSummary" style="padding:9px;background:#1f2937;border-radius:8px;margin-bottom:8px">Scanning…</div>
   <div id="securityInlineResults"></div>
   <small style="display:block;color:#9ca3af;margin-top:10px">This is a basic static scan, not a full security audit. Review the results yourself.</small>
@@ -676,7 +665,7 @@
             <div class="console-output" id="consoleOutput">
                 <div class="console-line info">
                     <i class="fas fa-info-circle"></i>
-                    <span>Console ready 🚀</span>
+                    <span>Console ready</span>
                 </div>
             </div>
             <div class="console-input-row">
@@ -714,11 +703,12 @@
             </optgroup>
         </select>
         <button id="previewConsole" title="Console"><i class="fas fa-terminal"></i> <span id="previewErrors"></span></button>
+        <button id="previewMode" title="Safe / Full mode"><i class="fas fa-lock"></i> Safe</button>
         <button id="previewRotate" title="Rotate"><i class="fas fa-sync-alt"></i></button>
         <button id="btnClose" title="Close"><i class="fas fa-times"></i></button>
     </div>
     <div class="preview-wrapper">
-        <iframe class="preview-frame" id="previewFrame" sandbox="allow-scripts allow-modals allow-same-origin"></iframe>
+        <iframe class="preview-frame" id="previewFrame" sandbox="allow-scripts allow-modals"></iframe>
     </div>
 </div>
 
@@ -737,7 +727,7 @@
 <div class="settings-backdrop" id="settingsBackdrop"></div>
 <div class="settings-panel" id="settingsPanel">
     <div class="settings-header">
-        <h3>⚙️ Settings</h3>
+        <h3><i class="fas fa-cog"></i> Settings</h3>
         <button class="console-btn" id="closeSettings"><i class="fas fa-times"></i></button>
     </div>
     <div class="settings-section">
@@ -814,12 +804,12 @@
 <!-- Delete Confirm Modal -->
 <div class="delete-confirm" id="deleteConfirm">
     <div class="delete-box">
-        <div class="del-icon">🗑️</div>
+        <div class="del-icon"><i class="fas fa-trash"></i></div>
         <h3 id="deleteTitle">DELETE ALL CODE?</h3>
         <p id="deleteMsg">All code in this tab will be deleted.<br>Are you sure?</p>
         <div class="delete-actions">
             <button class="del-cancel" id="delCancel">Cancel</button>
-            <button class="del-confirm" id="delConfirm">🗑️ Delete</button>
+            <button class="del-confirm" id="delConfirm"><i class="fas fa-trash"></i> Delete</button>
         </div>
     </div>
 </div>
@@ -1084,7 +1074,7 @@ function renderFileTabs() {
         const name = document.createElement('span');
         name.textContent = key.split('/').pop();
         const close = document.createElement('span');
-        close.textContent = '✕';
+        close.innerHTML = '<i class="fas fa-times"></i>';
         close.className = 'tab-close';
         close.addEventListener('click', e => {
             e.stopPropagation();
@@ -1148,12 +1138,12 @@ function checkCode(text) {
 }
 function showProblemCount() {
     const el = document.getElementById('statusProblems');
-    el.textContent = problems.length ? '⛔ ' + problems.length : '';
+    el.innerHTML = problems.length ? '<i class="fas fa-ban"></i> ' + problems.length : '';
 }
 editor.setOption('lint', { getAnnotations: checkCode, onUpdateLinting: showProblemCount, delay: 600 });
 editor.on('swapDoc', () => { problems = []; showProblemCount(); setTimeout(() => editor.performLint(), 0); });
 function explain(list) {
-    showNotification(list.map(p => 'Line ' + (p.from.line + 1) + ': ' + escapeHtml(p.message)).join('<br>'), 'warn');
+    showNotification(list.map(p => 'Line ' + (p.from.line + 1) + ': ' + p.message).join('\n'), 'warn');
 }
 editor.on('gutterClick', (cm, line) => {
     const here = problems.filter(p => p.from.line === line);
@@ -1181,7 +1171,8 @@ function ensurePreviewAsset(path) {
     const data = media[path];
     if (!data) return null;
     try {
-        const url = dataUrlToBlobUrl(data);
+        // a sandboxed (Safe) preview cannot open the editor's blob: URLs
+        const url = active().trusted ? dataUrlToBlobUrl(data) : data;
         previewAssets[path] = url;
         previewBlobUrls.push(url);
         return url;
@@ -1207,7 +1198,8 @@ function preparePreviewAssets() {
 }
 function withMedia(text) {
     if (!Object.keys(previewAssets).length) return text;
-    return text.replace(/(["'`(])(?:\.\.?\/|\/)*([^"'`)\r\n]+)(?=["'`)`])/g, (m, open, raw) => {
+    return text.replace(/(["'`(])(?:\.\.?\/|\/)*([^"'`)\r\n]+)(?=["'`)`])/g, (m, open, raw, at, all) => {
+        if (!active().trusted && !/url\(\s*$/i.test(all.slice(Math.max(0, at - 8), open === '(' ? at + 1 : at))) return m;
         const path = raw.replace(/^\/+/, '');
         return Object.prototype.hasOwnProperty.call(previewAssets, path) ? open + previewAssets[path] : m;
     });
@@ -1219,6 +1211,35 @@ function mainPage() {
     if (filled('html')) return 'html';
     return Object.keys(codeStorage).filter(k => /\.html?$/i.test(k) && filled(k))
         .sort((a, b) => a.split('/').length - b.split('/').length)[0] || 'html';
+}
+// Safe mode: ES modules run through an import map of data: URLs
+function safeModules(html, page) {
+    if (!/type\s*=\s*["']module["']/i.test(html)) return html;
+    const files = {};
+    Object.keys(codeStorage).forEach(k => files[MAIN[k] || k] = codeStorage[k]);
+    const resolve = (spec, from) => decodeURIComponent(new URL(spec, 'http://x/' + from).pathname.slice(1));
+    const rewrite = (code, from) => code.replace(/(\bfrom\s*|\bimport\s*\(?\s*)(["'])((?:\.{1,2})?\/(?!\/)[^"'\n]+)\2/g,
+        (m, a, q, spec) => a + q + 'cp:/' + resolve(spec, from) + q);
+    const data = (path) => 'data:' + (path.endsWith('.json') ? 'application/json' : 'text/javascript') + ';charset=utf-8,' +
+        encodeURIComponent(withMedia(path.endsWith('.json') ? files[path] : rewrite(files[path], path)));
+    const imports = {};
+    Object.keys(files).filter(p => /\.(m?js|json)$/i.test(p)).forEach(p => imports['cp:/' + p] = data(p));
+    html = html.replace(/<script\b[^>]*type\s*=\s*["']importmap["'][^>]*>([\s\S]*?)<\/script>/gi, (m, json) => {
+        try {
+            for (const [k, v] of Object.entries(JSON.parse(json).imports || {})) {
+                const path = /^(\.|\/(?!\/))/.test(v) ? resolve(v, page) : null;
+                imports[k] = path && path in files ? data(path) : v;
+            }
+        } catch {}
+        return '';
+    });
+    html = html.replace(/<script\b([^>]*type\s*=\s*["']module["'][^>]*)>([\s\S]*?)<\/script>/gi, (m, attrs, body) => {
+        const src = attrs.match(/\bsrc\s*=\s*["']([^"']+)["']/i);
+        if (!src) return '<script type="module">' + rewrite(body, page) + '<\/script>';
+        const path = resolve(src[1], page);
+        return path in files ? '<script type="module">import "cp:/' + path + '";<\/script>' : m;
+    });
+    return '<script type="importmap">' + JSON.stringify({ imports }).replace(/</g, '\\u003c') + '<\/script>' + html;
 }
 function buildProject() {
     preparePreviewAssets();
@@ -1243,7 +1264,7 @@ function buildProject() {
     };
     const rawHtml = codeStorage[page] || '';
     const html = previewVirtualMode ? rawHtml
-        : rawHtml
+        : safeModules(rawHtml, MAIN[page] || page)
         .replace(/(<link\b[^>]*\bhref\s*=\s*["'])([^"']+\.css)(["'])/gi, (m, a, p, z) => byPath(p) ? a + url('text/css', byPath(p)) + z : m)
         .replace(/(<script\b[^>]*\bsrc\s*=\s*["'])([^"']+\.js)(["'])/gi, (m, a, p, z) => byPath(p) ? a.replace('<script', '<script crossorigin="anonymous"') + url('text/javascript', byPath(p)) + z : m);
     const css = previewVirtualMode ? (used.css || page !== 'html' ? '' : codeStorage.css) : withMedia(used.css || page !== 'html' ? '' : codeStorage.css);
@@ -1281,16 +1302,56 @@ function previewShim(virtual) {
             waiting.get(e.data.cpReply)(e.data);
             waiting.delete(e.data.cpReply);
         });
+        // images/audio whose paths are built in code are requested from the editor
+        const known = new Map(), rawSet = Element.prototype.setAttribute;
+        const local = v => !!v && !/^([a-z][a-z0-9+.-]*:|\/\/|#)/i.test(v);
+        const load = (el, v) => {
+            const apply = url => {
+                rawSet.call(el, 'src', url);
+                if (el.tagName === 'SOURCE' && el.parentNode && el.parentNode.load) el.parentNode.load();
+            };
+            el.cpWanted = v;
+            if (known.has(v)) return apply(known.get(v));
+            waiting.set(++count, reply => {
+                if (reply.asset) known.set(v, reply.asset);
+                if (el.cpWanted === v) apply(reply.asset || v);
+            });
+            parent.postMessage({ cpFile: v, id: count }, '*');
+        };
+        [HTMLImageElement, HTMLMediaElement, HTMLSourceElement].forEach(type => {
+            const d = Object.getOwnPropertyDescriptor(type.prototype, 'src');
+            Object.defineProperty(type.prototype, 'src', { configurable: true, enumerable: true, get: d.get,
+                set(v) { v = String(v); if (local(v)) load(this, v); else { this.cpWanted = v; d.set.call(this, v); } } });
+        });
+        Element.prototype.setAttribute = function (name, v) {
+            if (String(name).toLowerCase() === 'src' && /^(IMG|AUDIO|VIDEO|SOURCE)$/.test(this.tagName) && local(String(v))) return load(this, String(v));
+            return rawSet.call(this, name, v);
+        };
+        const RealAudio = window.Audio;
+        window.Audio = function (src) { const a = new RealAudio(); if (src !== undefined) a.src = src; return a; };
+        window.Audio.prototype = RealAudio.prototype;
+        // elements written in HTML or added with innerHTML
+        const check = el => { const v = el.getAttribute('src'); if (local(v) && el.cpWanted !== v) load(el, v); };
+        new MutationObserver(list => list.forEach(m => {
+            if (m.type === 'attributes') { if (/^(IMG|AUDIO|VIDEO|SOURCE)$/.test(m.target.tagName)) check(m.target); return; }
+            m.addedNodes.forEach(n => {
+                if (n.nodeType !== 1) return;
+                if (/^(IMG|AUDIO|VIDEO|SOURCE)$/.test(n.tagName)) check(n);
+                n.querySelectorAll('img,audio,video,source').forEach(check);
+            });
+        })).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
         window.fetch = (input, options) => {
             const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-            if (/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(url)) return realFetch(input, options);
+            const base = document.baseURI.split(/[?#]/)[0].replace(/[^\/]*$/, '');
+            const rel = url.startsWith(base) ? url.slice(base.length) : url;
+            if (/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(rel)) return realFetch(input, options);
             return new Promise(resolve => {
                 waiting.set(++count, reply => {
                     if (reply.body === null && !reply.asset) resolve(new Response('Not found', { status: 404 }));
                     else if (reply.asset) resolve(realFetch(reply.asset));
                     else resolve(new Response(reply.body, { headers: { 'Content-Type': reply.type } }));
                 });
-                parent.postMessage({ cpFile: url, id: count }, '*');
+                parent.postMessage({ cpFile: rel, id: count }, '*');
             });
         };
     }
@@ -1318,7 +1379,10 @@ let previewRunId = 0, previewRunToken = '';
 async function runCode() {
     codeStorage[currentFile] = editor.getValue();
     let usingSW = false;
-    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    const trusted = !!active().trusted;
+    document.getElementById('previewFrame').setAttribute('sandbox', 'allow-scripts allow-modals' + (trusted ? ' allow-same-origin' : ''));
+    document.getElementById('previewMode').innerHTML = trusted ? '<i class="fas fa-exclamation-triangle"></i> Full' : '<i class="fas fa-lock"></i> Safe';
+    if (trusted && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
         try {
             await navigator.serviceWorker.ready;
             if (!navigator.serviceWorker.controller) await new Promise(r => setTimeout(r, 200));
@@ -1373,6 +1437,10 @@ try { ${js} } catch(e) { parent.postMessage({type:'error',args:[e.toString()]}, 
 <\/script></body></html>`;
 
     if (fullCode.length > MAX_SRCDOC_CHARS) {
+        if (!trusted && confirm('Safe mode کے لیے یہ پروجیکٹ بڑا ہے۔ Full mode میں چلائیں؟ صرف اپنے لکھے ہوئے کوڈ کے لیے OK کریں، کیونکہ وہ editor کا ڈیٹا مٹا سکتا ہے۔')) {
+            active().trusted = true;
+            return persist().then(runCode);
+        }
         showNotification('⚠️ Preview too large (' + Math.round(fullCode.length / 1048576) + ' MB). Simplify the main page or remove huge inline data.', 'warn');
         return;
     }
@@ -1538,6 +1606,20 @@ document.getElementById('consoleRunBtn').addEventListener('click', () => {
 // ===== PREVIEW =====
 document.getElementById('btnClose').addEventListener('click', () => {
     document.getElementById('previewModal').classList.remove('active');
+});
+
+// Closing must also stop the running project (loops, audio)
+document.getElementById('btnClose').addEventListener('click', () => {
+    const frame = document.getElementById('previewFrame');
+    frame.removeAttribute('srcdoc');
+    frame.src = 'about:blank';
+    previewRunToken = '';
+});
+document.getElementById('previewMode').addEventListener('click', () => {
+    const p = active();
+    if (!p.trusted && !confirm('Full mode: اس پروجیکٹ کا کوڈ editor کے تمام پروجیکٹس پڑھ اور مٹا سکتا ہے۔ صرف اپنے لکھے ہوئے کوڈ کے لیے آن کریں۔')) return;
+    p.trusted = !p.trusted;
+    persist().then(runCode);
 });
 
 // Console inside preview: the same panel is moved in and out
@@ -2498,8 +2580,8 @@ function showModelModal(path, buffer) {
     const name = path.split('/').pop();
     const back = document.createElement('div');
     back.className = 'dlg-back model-back';
-    back.innerHTML = '<div class="model-modal"><div class="model-modal-head"><b></b><span style="display:flex;gap:6px"><button class="btn" id="modelDownload">⬇ Download</button><button class="btn" id="modelClose">✕ Close</button></span></div><iframe title="3D Model Tester" src="./model-tester.html"></iframe></div>';
-    back.querySelector('.model-modal-head b').textContent = '🧊 3D Model Tester — ' + name;
+    back.innerHTML = '<div class="model-modal"><div class="model-modal-head"><b></b><span style="display:flex;gap:6px"><button class="btn" id="modelDownload"><i class="fas fa-download"></i> Download</button><button class="btn" id="modelClose"><i class="fas fa-times"></i> Close</button></span></div><iframe title="3D Model Tester" src="./model-tester.html"></iframe></div>';
+    back.querySelector('.model-modal-head b').textContent = '3D Model Tester — ' + name;
     document.body.appendChild(back);
     const iframe = back.querySelector('iframe');
     let sent = false;
@@ -2524,17 +2606,34 @@ function showModelModal(path, buffer) {
     back.addEventListener('click', e => { if (e.target === back) close(); });
 }
 
+const EMOJI_ICONS = { '✅':'check-circle', '❌':'times-circle', '⚠':'exclamation-triangle', '📋':'copy', '🗑':'trash',
+    '✨':'magic', '✂':'cut', '💾':'save', '🎨':'palette', '♻':'recycle', '📥':'file-export', '📂':'folder-open', '📁':'folder',
+    '📦':'file-archive', '🎉':'check', '🔄':'sync-alt', '📎':'paperclip', '📄':'file-alt', '🖼':'file-image', '🎵':'file-audio',
+    '🎬':'file-video', '🔤':'font', '🧊':'cube', '🧠':'brain', '⚙':'cog', '✎':'pen', '✕':'times', '📕':'file-pdf' };
+const EMOJI_AT_START = /^([\u{1F300}-\u{1FAFF}\u2600-\u27BF])\uFE0F?\s*/u;
+// writes text into el, turning a leading emoji into a Font Awesome icon
+function iconText(el, text, fallback) {
+    const m = String(text).match(EMOJI_AT_START);
+    el.textContent = '';
+    if (m) {
+        const i = document.createElement('i');
+        i.className = 'fas fa-' + (EMOJI_ICONS[m[1]] || fallback || 'file');
+        el.append(i, ' ');
+    }
+    el.append(m ? String(text).slice(m[0].length) : String(text));
+}
 function row(text, depth, onOpen, actions, on) {
     const div = document.createElement('div');
     div.className = 'tree-row' + (on ? ' on' : '');
     div.style.paddingLeft = (8 + depth * 14) + 'px';
     const label = document.createElement('span');
-    label.textContent = text;
+    iconText(label, text);
     label.addEventListener('click', onOpen);
     div.appendChild(label);
     actions.forEach(([icon, fn]) => {
         const b = document.createElement('button');
-        b.textContent = icon;
+        if (icon.startsWith('+')) { b.append('+'); const i = document.createElement('i'); i.className = 'fas fa-' + (icon === '+📄' ? 'file' : 'paperclip'); b.append(i); }
+        else iconText(b, icon);
         b.addEventListener('click', fn);
         div.appendChild(b);
     });
@@ -2762,7 +2861,10 @@ function showNotification(msg, type = 'success') {
     if (existing) existing.remove();
     const notif = document.createElement('div');
     notif.className = 'notification' + (type !== 'success' ? ' ' + type : '');
-    notif.innerHTML = `<span>${msg}</span>`;
+    const span = document.createElement('span');
+    span.style.whiteSpace = 'pre-line';
+    iconText(span, msg, 'info-circle');
+    notif.appendChild(span);
     document.body.appendChild(notif);
     setTimeout(() => { notif.style.animation = 'none'; notif.style.opacity = '0'; notif.style.transition = 'opacity 0.3s'; setTimeout(() => notif.remove(), 300); }, 2500);
 }
@@ -2789,7 +2891,7 @@ document.getElementById('dismissInstall').addEventListener('click', () => {
 
 // ===== WELCOME MESSAGE =====
 setTimeout(() => {
-    addConsoleMessage('info', '⚡ Code Playground PRO ready!');
+    addConsoleMessage('info', 'Code Playground PRO ready!');
     addConsoleMessage('log', 'Shortcuts: Ctrl+Enter=Run | Ctrl+S=Save | Ctrl+F=Search | Ctrl+/=Comment | Ctrl+D=Duplicate');
     updateStatusBar();
 }, 500);
@@ -2841,7 +2943,7 @@ document.addEventListener('keydown', e => {
       found.sort((a,b)=>({high:0,medium:1,info:2}[a.level]-{high:0,medium:1,info:2}[b.level]) || a.lang.localeCompare(b.lang) || a.line-b.line);
       const high=found.filter(x=>x.level==='high').length, medium=found.filter(x=>x.level==='medium').length, info=found.filter(x=>x.level==='info').length;
       summary.textContent=`Scan complete: ${found.length} results — High: ${high}, Medium: ${medium}, Info: ${info}`;
-      results.innerHTML = found.length ? found.map(x=>`<div style="padding:10px;margin:7px 0;background:#1f2937;border-left:4px solid ${x.level==='high'?'#ef4444':x.level==='medium'?'#f59e0b':'#38bdf8'};border-radius:7px"><b>${x.level==='high'?'🔴':x.level==='medium'?'🟠':'🔵'} ${esc(x.title)}</b><div style="color:#cbd5e1;margin-top:4px">${esc(x.lang)} — line ${x.line}</div><code>${esc(x.match)}</code><div style="color:#aab6c5;font-size:13px;margin-top:4px">${esc(x.why)}</div></div>`).join('') : '<div style="padding:12px;background:#064e3b;border-radius:8px;color:#a7f3d0">No known suspicious patterns found. This does not mean the code is 100% safe.</div>';
+      results.innerHTML = found.length ? found.map(x=>`<div style="padding:10px;margin:7px 0;background:#1f2937;border-left:4px solid ${x.level==='high'?'#ef4444':x.level==='medium'?'#f59e0b':'#38bdf8'};border-radius:7px"><b>${'<i class="fas fa-circle"></i>'} ${esc(x.title)}</b><div style="color:#cbd5e1;margin-top:4px">${esc(x.lang)} — line ${x.line}</div><code>${esc(x.match)}</code><div style="color:#aab6c5;font-size:13px;margin-top:4px">${esc(x.why)}</div></div>`).join('') : '<div style="padding:12px;background:#064e3b;border-radius:8px;color:#a7f3d0">No known suspicious patterns found. This does not mean the code is 100% safe.</div>';
     } catch(err) {
       summary.textContent='Scan failed: '+(err && err.message ? err.message : String(err));
       results.textContent='Please try again.';

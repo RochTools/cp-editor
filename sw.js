@@ -1,4 +1,4 @@
-const CACHE_NAME = 'codeplay-pro-v27';
+const CACHE_NAME = 'codeplay-pro-v33';
 const PREVIEW_MARK = '__cp_preview__/';
 const PREVIEW_DOCS = 'cp-preview-docs-v1';
 const MIME = {
@@ -83,6 +83,7 @@ const ASSETS = [
     './index.html',
     './manifest.json',
     './format-registry.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/mode/loadmode.min.js',
     './model-tester.html',
     'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
     'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/lint/lint.min.css',
