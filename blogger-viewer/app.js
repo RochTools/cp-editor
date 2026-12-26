@@ -16,10 +16,11 @@ function blogName() {
     if (!found || found[1].toLowerCase() === MOCK.blog.title.toLowerCase()) return found ? MOCK.blog.title : '';
     return found[1][0].toUpperCase() + found[1].slice(1);
 }
-let themeSource = SAMPLE_THEME;
+let themeSource = ''; // empty until a template is opened
 let currentView = { type: 'home', url: '' };
 
 function show() {
+    if (!themeSource) return;
     const frame = document.getElementById('preview');
     const noteBtn = document.getElementById('noteBtn');
     const notes = document.getElementById('notes');
