@@ -91,5 +91,5 @@
 
         @media (max-height:500px) {
             .main-container { height:calc(100vh - 80px); }
-            .console-container.open { height:30vh; }
+            .console-container.open { height:var(--console-h, 30vh); }
         }

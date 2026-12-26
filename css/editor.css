@@ -47,3 +47,17 @@
         .status-item { display:flex; align-items:center; gap:4px; }
         .status-dot { width:6px; height:6px; border-radius:50%; background:var(--secondary); }
         .status-dot.error { background:var(--danger); }
+
+        /* line numbers closer to the screen edge */
+        .CodeMirror-lint-markers { width:8px !important; }
+        .CodeMirror-lint-marker { width:8px !important; height:8px !important; background-size:contain !important; }
+        .CodeMirror-linenumber { padding:0 3px 0 0 !important; }
+
+        /* hide the key row and status bar while the console is open */
+        .main-container:has(> .console-container.open) > :is(.key-row, .status-bar) { display:none; }
+
+        /* one background per theme: header blue-black, green-grey, pure black */
+        .editor-container .CodeMirror.cm-s-dracula { background:linear-gradient(160deg,#1c1c38 0%,#141428 45%,#0d0d1a 100%) !important; }
+        .editor-container .CodeMirror.cm-s-dracula .CodeMirror-gutters { background:#17172d !important; border-right:1px solid var(--border) !important; }
+        .editor-container .CodeMirror.cm-s-monokai, .editor-container .CodeMirror.cm-s-monokai .CodeMirror-gutters { background:#272822 !important; }
+        .editor-container .CodeMirror.cm-s-material, .editor-container .CodeMirror.cm-s-material .CodeMirror-gutters { background:#000 !important; }
