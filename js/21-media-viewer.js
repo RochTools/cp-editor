@@ -111,6 +111,7 @@ function openBloggerViewer(key) {
     back.className = 'dlg-back model-back';
     back.innerHTML = '<div class="model-modal"><div class="model-modal-head"><span style="display:flex;gap:8px">'
         + '<button class="model-icon" data-act="download" title="Download" aria-label="Download"><i class="fas fa-download"></i></button>'
+        + '<button class="model-icon" data-act="run" title="Full screen" aria-label="Full screen"><i class="fas fa-play"></i></button>'
         + '<button class="model-icon" data-act="edit" title="Edit code" aria-label="Edit code"><i class="fas fa-code"></i></button></span>'
         + '<button class="model-icon" data-act="close" title="Close" aria-label="Close"><i class="fas fa-times"></i></button></div>'
         + '<iframe title="Blogger Template Viewer" src="./blogger-viewer/index.html"></iframe></div>';
@@ -123,6 +124,7 @@ function openBloggerViewer(key) {
     window.addEventListener('message', onMsg);
     const close = () => { window.removeEventListener('message', onMsg); back.remove(); };
     back.querySelector('[data-act="close"]').addEventListener('click', close);
+    back.querySelector('[data-act="run"]').addEventListener('click', () => { close(); openFile(key); drawer(false); runCode(); });
     back.querySelector('[data-act="edit"]').addEventListener('click', () => { close(); openFile(key); drawer(false); });
     back.querySelector('[data-act="download"]').addEventListener('click', () => {
         const a = document.createElement('a');
@@ -131,3 +133,23 @@ function openBloggerViewer(key) {
         setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     });
 }
+
+// Run button: ٹیمپلیٹ کو عام ویب سائٹ کی طرح پریویو سکرین (سائز، گھمانا، کنسول) میں چلاؤ
+let bloggerRunKey = null;
+function runBloggerPreview(key) {
+    bloggerRunKey = key;
+    previewRunToken = '';
+    const output = document.getElementById('consoleOutput');
+    output.innerHTML = '';
+    const frame = document.getElementById('previewFrame');
+    // ویور ہمارا اپنا صفحہ ہے؛ ٹیمپلیٹ اس کے اندر ایک الگ بند sandbox میں چلتا ہے
+    frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-modals');
+    frame.removeAttribute('srcdoc');
+    frame.src = './blogger-viewer/index.html#run';
+    document.getElementById('previewModal').classList.add('active');
+    fitPreview();
+}
+window.addEventListener('message', e => {
+    if (e.source !== document.getElementById('previewFrame').contentWindow || !e.data || !e.data.bvReady) return;
+    e.source.postMessage({ cpTheme: codeStorage[bloggerRunKey] || '' }, location.origin);
+});

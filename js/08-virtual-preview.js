@@ -6,6 +6,7 @@ const PREVIEW_DOC_CACHE = 'cp-preview-docs-v1';
 let previewRunId = 0, previewRunToken = '';
 async function runCode() {
     codeStorage[currentFile] = editor.getValue();
+    if (isBloggerTheme(currentFile)) return runBloggerPreview(currentFile);
     let usingSW = false;
     const trusted = !!active().trusted;
     document.getElementById('previewFrame').setAttribute('sandbox', 'allow-scripts allow-modals' + (trusted ? ' allow-same-origin' : ''));
