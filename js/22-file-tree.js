@@ -117,6 +117,7 @@ function renderTreeDir(children, dir, depth, p) {
             const key = keyOf(item.full);
             row((window.CP_FORMATS ? CP_FORMATS.iconOf(item.full) : '📄') + ' ' + item.name, depth, () => {
                 if (window.CP_FORMATS && CP_FORMATS.isModel(item.full)) openModelTester(item.full);
+                else if (isBloggerTheme(key)) openBloggerViewer(key);
                 else { openFile(key); drawer(false); }
             }, MAIN[key] ? [] : [
                 ['✕', async () => {

@@ -100,3 +100,34 @@ function showModelModal(path, buffer) {
     });
     back.addEventListener('click', e => { if (e.target === back) close(); });
 }
+
+// ===== BLOGGER TEMPLATE VIEWER (.xml) =====
+function isBloggerTheme(key) {
+    return /\.xml$/i.test(key) && /<b:skin|xmlns:b=/.test(codeStorage[key] || '');
+}
+function openBloggerViewer(key) {
+    const name = key.split('/').pop();
+    const back = document.createElement('div');
+    back.className = 'dlg-back model-back';
+    back.innerHTML = '<div class="model-modal"><div class="model-modal-head"><span style="display:flex;gap:8px">'
+        + '<button class="model-icon" data-act="download" title="Download" aria-label="Download"><i class="fas fa-download"></i></button>'
+        + '<button class="model-icon" data-act="edit" title="Edit code" aria-label="Edit code"><i class="fas fa-code"></i></button></span>'
+        + '<button class="model-icon" data-act="close" title="Close" aria-label="Close"><i class="fas fa-times"></i></button></div>'
+        + '<iframe title="Blogger Template Viewer" src="./blogger-viewer/index.html"></iframe></div>';
+    document.body.appendChild(back);
+    const iframe = back.querySelector('iframe');
+    const onMsg = e => {
+        if (e.source !== iframe.contentWindow || !e.data || !e.data.bvReady) return;
+        iframe.contentWindow.postMessage({ cpTheme: codeStorage[key] || '' }, location.origin);
+    };
+    window.addEventListener('message', onMsg);
+    const close = () => { window.removeEventListener('message', onMsg); back.remove(); };
+    back.querySelector('[data-act="close"]').addEventListener('click', close);
+    back.querySelector('[data-act="edit"]').addEventListener('click', () => { close(); openFile(key); drawer(false); });
+    back.querySelector('[data-act="download"]').addEventListener('click', () => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([codeStorage[key] || ''], { type: 'application/xml' }));
+        a.download = name; a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    });
+}
