@@ -8,6 +8,7 @@ function drawer(on) {
 }
 document.getElementById('btnMenu').addEventListener('click', () => drawer(true));
 drawerBack.addEventListener('click', () => drawer(false));
+document.getElementById('menuClose').addEventListener('click', () => drawer(false));
 document.querySelector('.menu-grid').addEventListener('click', e => { if (e.target.closest('button')) drawer(false); });
 [['fa-undo', 'undo'], ['fa-redo', 'redo']].forEach(([icon, action]) => {
     const b = document.createElement('button');

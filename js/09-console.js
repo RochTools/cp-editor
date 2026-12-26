@@ -93,3 +93,28 @@ consoleInput.addEventListener('keydown', (e) => {
 document.getElementById('consoleRunBtn').addEventListener('click', () => {
     consoleInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
 });
+
+// the editor area changes height when the console or key row is shown or hidden
+new ResizeObserver(() => editor.refresh()).observe(document.querySelector('.editor-container'));
+
+// Console height setting (gear button), remembered on this device
+(function () {
+    const button = document.getElementById('btnConsoleSize');
+    const panel = document.getElementById('consoleSize');
+    const slider = document.getElementById('consoleHeight');
+    const apply = value => {
+        slider.value = value;
+        document.getElementById('consoleHeightVal').textContent = slider.value + '%';
+        document.documentElement.style.setProperty('--console-h', slider.value + 'vh');
+    };
+    const saved = localStorage.getItem('cp_console_h');
+    if (saved) apply(saved);
+    button.addEventListener('click', () => {
+        panel.hidden = !panel.hidden;
+        button.setAttribute('aria-expanded', String(!panel.hidden));
+    });
+    slider.addEventListener('input', () => {
+        apply(slider.value);
+        localStorage.setItem('cp_console_h', slider.value);
+    });
+})();

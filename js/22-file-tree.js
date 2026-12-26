@@ -32,6 +32,17 @@ function row(text, depth, onOpen, actions, on) {
     document.getElementById('projectList').appendChild(div);
     return div;
 }
+// one tap runs single(), a second tap on the same file within 300 ms runs double()
+let pendingTap = null;
+function tapOrDouble(id, single, double) {
+    if (pendingTap) {
+        clearTimeout(pendingTap.timer);
+        const same = pendingTap.id === id;
+        pendingTap = null;
+        if (same) return double();
+    }
+    pendingTap = { id, timer: setTimeout(() => { pendingTap = null; single(); }, 300) };
+}
 const expandedDirs = new Set();
 const dirLimits = new Map();
 function buildTreeIndex(p) {
@@ -106,7 +117,11 @@ function renderTreeDir(children, dir, depth, p) {
             chevron(folderRow, open);
             if (open) renderTreeDir(children, item.full, depth + 1, p);
         } else if (item.kind === 'asset') {
-            row((window.CP_FORMATS ? CP_FORMATS.iconOf(item.full) : '📎') + ' ' + item.name, depth, () => showMedia(item.full), [
+            row((window.CP_FORMATS ? CP_FORMATS.iconOf(item.full) : '📎') + ' ' + item.name, depth, () => {
+                if (window.CP_FORMATS && CP_FORMATS.isModel(item.full))
+                    tapOrDouble(item.full, () => showNotification('Double tap to open the 3D viewer'), () => openModelTester(item.full));
+                else showMedia(item.full);
+            }, [
                 ['✕', async () => {
                     if (!await askConfirm('Delete file?', item.full)) return;
                     delete p.media[item.full];
@@ -116,9 +131,11 @@ function renderTreeDir(children, dir, depth, p) {
         } else {
             const key = keyOf(item.full);
             row((window.CP_FORMATS ? CP_FORMATS.iconOf(item.full) : '📄') + ' ' + item.name, depth, () => {
-                if (window.CP_FORMATS && CP_FORMATS.isModel(item.full)) openModelTester(item.full);
-                else if (isBloggerTheme(key)) openBloggerViewer(key);
-                else { openFile(key); drawer(false); }
+                const edit = () => { openFile(key); drawer(false); };
+                const view = window.CP_FORMATS && CP_FORMATS.isModel(item.full) ? () => openModelTester(item.full)
+                    : isBloggerTheme(key) ? () => openBloggerViewer(key) : null;
+                if (view) tapOrDouble(item.full, edit, view);
+                else edit();
             }, MAIN[key] ? [] : [
                 ['✕', async () => {
                     if (!await askConfirm('Delete file?', item.full)) return;
@@ -138,8 +155,11 @@ function renderTreeDir(children, dir, depth, p) {
 function renderProjects() {
     if (!store) return;
     if (viewId !== store.activeId) viewId = null;
+    document.getElementById('menuProject').textContent = active().name;
     localStorage.setItem('cp_view', viewId || '');
     document.getElementById('projectList').innerHTML = '';
+    // file and ZIP buttons belong to the All Projects list only
+    ['btnImport', 'btnZipIn', 'btnZipOut'].forEach(id => document.getElementById(id).style.display = viewId ? 'none' : '');
     document.querySelector('.proj-head b').textContent = viewId ? 'Project' : 'Projects';
     if (!viewId) {
         store.projects.slice(0, 100).forEach(p => chevron(row('📁 ' + p.name, 0, () => {

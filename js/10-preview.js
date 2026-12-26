@@ -10,9 +10,31 @@ document.getElementById('btnClose').addEventListener('click', () => {
     frame.src = 'about:blank';
     previewRunToken = '';
 });
-document.getElementById('previewMode').addEventListener('click', () => {
+// Styled replacement for confirm(), used before switching to Full mode
+function askFullMode(message) {
+    return new Promise(resolve => {
+        if (document.querySelector('.fm-back')) return resolve(false);
+        const back = document.createElement('div');
+        back.className = 'fm-back';
+        back.innerHTML = '<div class="fm-card" role="alertdialog" aria-modal="true" aria-labelledby="fmTitle" aria-describedby="fmText">' +
+            '<div class="fm-icon"><i class="fas fa-exclamation-triangle"></i></div>' +
+            '<h3 id="fmTitle">Enable Full mode?</h3><p id="fmText"></p>' +
+            '<div class="fm-note"><i class="fas fa-shield-alt"></i> Only turn this on for code you wrote or trust.</div>' +
+            '<div class="fm-actions"><button type="button" class="fm-cancel">Cancel</button>' +
+            '<button type="button" class="fm-ok">Enable Full mode</button></div></div>';
+        back.querySelector('p').textContent = message;
+        const close = answer => { back.remove(); resolve(answer); };
+        back.querySelector('.fm-cancel').addEventListener('click', () => close(false));
+        back.querySelector('.fm-ok').addEventListener('click', () => close(true));
+        back.addEventListener('click', e => { if (e.target === back) close(false); });
+        back.addEventListener('keydown', e => { if (e.key === 'Escape') close(false); });
+        document.body.appendChild(back);
+        back.querySelector('.fm-cancel').focus();
+    });
+}
+document.getElementById('previewMode').addEventListener('click', async () => {
     const p = active();
-    if (!p.trusted && !confirm('Full mode: اس پروجیکٹ کا کوڈ editor کے تمام پروجیکٹس پڑھ اور مٹا سکتا ہے۔ صرف اپنے لکھے ہوئے کوڈ کے لیے آن کریں۔')) return;
+    if (!p.trusted && !await askFullMode("This project's code will be able to read and delete all projects saved in the editor.")) return;
     p.trusted = !p.trusted;
     persist().then(runCode);
 });

@@ -41,7 +41,6 @@ function showDeleteConfirm(mode) {
     document.getElementById('deleteConfirm').classList.add('show');
 }
 
-document.getElementById('btnDeleteAll').addEventListener('click', () => showDeleteConfirm('all'));
 
 document.getElementById('delCancel').addEventListener('click', () => {
     document.getElementById('deleteConfirm').classList.remove('show');

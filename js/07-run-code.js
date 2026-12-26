@@ -85,7 +85,8 @@ function safeModules(html, page) {
     });
     return '<script type="importmap">' + JSON.stringify({ imports }).replace(/</g, '\\u003c') + '<\/script>' + html;
 }
-function buildProject() {
+function buildProject(options = {}) {
+    const raw = !!options.raw;
     preparePreviewAssets();
     const page = mainPage();
     const dir = page.slice(0, page.lastIndexOf('/') + 1);
@@ -107,10 +108,15 @@ function buildProject() {
         return u;
     };
     const rawHtml = codeStorage[page] || '';
-    const html = previewVirtualMode ? rawHtml
-        : safeModules(rawHtml, MAIN[page] || page)
-        .replace(/(<link\b[^>]*\bhref\s*=\s*["'])([^"']+\.css)(["'])/gi, (m, a, p, z) => byPath(p) ? a + url('text/css', byPath(p)) + z : m)
-        .replace(/(<script\b[^>]*\bsrc\s*=\s*["'])([^"']+\.js)(["'])/gi, (m, a, p, z) => byPath(p) ? a.replace('<script', '<script crossorigin="anonymous"') + url('text/javascript', byPath(p)) + z : m);
+    let html = previewVirtualMode || raw ? rawHtml : safeModules(rawHtml, MAIN[page] || page);
+    if (!previewVirtualMode) {
+        html = html.replace(/(<link\b[^>]*\bhref\s*=\s*["'])([^"']+\.css)(["'])/gi, (m, a, p, z) => byPath(p) ? a + url('text/css', byPath(p)) + z : m);
+        // In raw mode the compiler replaces script tags itself. Keeping their
+        // positions intact is what lets it support safe srcdoc previews too.
+        if (!raw) {
+            html = html.replace(/(<script\b[^>]*\bsrc\s*=\s*["'])([^"']+\.js)(["'])/gi, (m, a, p, z) => byPath(p) ? a.replace('<script', '<script crossorigin="anonymous"') + url('text/javascript', byPath(p)) + z : m);
+        }
+    }
     const css = previewVirtualMode ? (used.css || page !== 'html' ? '' : codeStorage.css) : withMedia(used.css || page !== 'html' ? '' : codeStorage.css);
     const js = previewVirtualMode ? (used.js || page !== 'html' ? '' : codeStorage.js) : withMedia(used.js || page !== 'html' ? '' : codeStorage.js);
     return { html: previewVirtualMode ? html : withMedia(html), css, js };

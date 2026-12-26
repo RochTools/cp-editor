@@ -21,11 +21,22 @@ async function runCode() {
     previewVirtualMode = usingSW;
     const pageName = MAIN[mainPage()] || mainPage();
     pageDir = pageName.slice(0, pageName.lastIndexOf('/') + 1);
-    const { html, css, js } = buildProject();
+    let previewProject;
+    try {
+        previewProject = await compileProjectForPreview();
+    } catch (error) {
+        const message = error && error.message ? error.message : String(error);
+        addConsoleMessage('error', 'Project build failed: ' + message);
+        showNotification('⚠️ Project build failed: ' + message, 'error');
+        document.getElementById('statusText').textContent = 'Build failed';
+        return;
+    }
+    let { html, css, js } = previewProject || buildProject();
 
     const output = document.getElementById('consoleOutput');
     output.innerHTML = '<div class="console-line info"><i class="fas fa-play"></i><span>Running...</span><span class="console-timestamp">' + getTime() + '</span></div>';
     document.getElementById('consoleContainer').classList.add('open');
+    ({ html, css } = await cpTailwind({ html, css }));
 
     const fullCode = `<!DOCTYPE html>
 <html><head>
@@ -66,7 +77,7 @@ try { ${js} } catch(e) { parent.postMessage({type:'error',args:[e.toString()]}, 
 <\/script></body></html>`;
 
     if (fullCode.length > MAX_SRCDOC_CHARS) {
-        if (!trusted && confirm('Safe mode کے لیے یہ پروجیکٹ بڑا ہے۔ Full mode میں چلائیں؟ صرف اپنے لکھے ہوئے کوڈ کے لیے OK کریں، کیونکہ وہ editor کا ڈیٹا مٹا سکتا ہے۔')) {
+        if (!trusted && await askFullMode('This project is too large for Safe mode. In Full mode its code can read and delete all projects saved in the editor.')) {
             active().trusted = true;
             return persist().then(runCode);
         }
