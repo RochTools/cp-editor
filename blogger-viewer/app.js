@@ -12,7 +12,9 @@ function blogName() {
     let saved = '';
     try { saved = localStorage.getItem('bv_name') || ''; } catch (e) {}
     const found = themeSource.match(/https?:\/\/([a-z0-9-]+)\.blogspot\./i);
-    return saved || (found ? found[1][0].toUpperCase() + found[1].slice(1) : '');
+    if (saved) return saved;
+    if (!found || found[1].toLowerCase() === MOCK.blog.title.toLowerCase()) return found ? MOCK.blog.title : '';
+    return found[1][0].toUpperCase() + found[1].slice(1);
 }
 let themeSource = SAMPLE_THEME;
 let currentView = { type: 'home', url: '' };

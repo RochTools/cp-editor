@@ -1,166 +1,148 @@
-// نمونے کا بلاگ ڈیٹا (NeoSpot سے)
+// پریویو کے مضامین: اپنی مرضی سے بدل سکتے ہیں
+const ICON = new URL('../icons/icon-512.png', location.href).href;
 const MOCK = {
-  blog: {
-    title: 'Aura — Modern Design & Tech',
-    description: 'Exploring software architecture, modern compilers, and frontend systems.',
-    canonicalUrl: 'http://localhost:3000',
-    homepageUrl: 'http://localhost:3000',
-    url: 'http://localhost:3000',
-    locale: 'en',
-    encoding: 'UTF-8',
-    languageDirection: 'ltr',
-    blogId: '9876543210',
-    isMobile: false,
-    isMobileRequest: false,
-    faviconUrl: 'https://www.google.com/favicon.ico',
+  "blog": {
+    "title": "StepTuDeen",
+    "description": "Quran • Hadith • Islamic Wisdom",
+    "canonicalUrl": "/",
+    "homepageUrl": "/",
+    "url": "/",
+    "locale": "ur",
+    "encoding": "UTF-8",
+    "languageDirection": "ltr",
+    "blogId": "1",
+    "isMobile": false,
+    "isMobileRequest": false,
+    "faviconUrl": ""
   },
-
-  view: {
-    isHomepage: true,
-    isPost: false,
-    isPage: false,
-    isMultipleItems: true,
-    isSearch: false,
-    isArchive: false,
-    isError: false,
-    pageType: 'index',
-  },
-
-  posts: [
+  "posts": [
     {
-      id: 'post-101',
-      title: 'Building a Compiler for Legacy XML Templating Engines',
-      body: `
-        <p class="lead">Legacy templating engines often restrict developer experience by forcing proprietary XML markup or synchronous server renders.</p>
-        <p>By parsing custom JSX primitives into standard AST nodes, we can transpile modern component trees directly into legacy targets like Blogger XML.</p>
-        <h3>The AST Transformation Strategy</h3>
-        <p>Instead of relying on fragile string concatenation, operating on an Abstract Syntax Tree guarantees structural validity across complex nested conditionals and loops.</p>
-        <pre><code>const compiler = new BloggerCompiler({ target: 'theme.xml' });</code></pre>
-        <p>This enables full TypeScript autocompletion, CSS bundling via ESBuild, and instant browser preview capabilities during theme development.</p>
-      `,
-      snippet: 'Learn how to construct a custom Babel AST transformer that converts React/JSX primitives directly into legacy XML markup structures.',
-      url: '/post/building-a-compiler',
-      link: '/post/building-a-compiler',
-      date: 'September 28, 2026',
-      timestamp: '2026-09-28T08:30:00Z',
-      author: {
-        name: 'Alex Vance',
-        profileUrl: '#',
-        avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80',
-        authorId: 'user-01',
+      "id": "post-steptudeen-ur",
+      "title": "قرآن، حدیث اور دعائیں ایک ہی جگہ: StepTuDeen",
+      "body": "<div dir=\"rtl\" lang=\"ur\">\n<p>یہ ہے StepTuDeen، ایک اسلامی ایپ اور ویب پلیٹ فارم ہے جسے پاکستان کے ڈویلپر محمد ضمیر نے بنایا ہے۔ مقصد سادہ ہے: روزمرہ کی دینی ضرورت کی چیزیں ایک ہی جگہ آسانی سے مل جائیں۔</p>\n<h3>اس میں کیا ہے؟</h3>\n<ul>\n<li>قرآن مجید کی تلاوت، مطالعہ اور ترجمہ</li>\n<li>احادیث اور مسنون دعائیں</li>\n<li>نماز کے اوقات اور قبلہ نما</li>\n<li>قریبی مسجد تلاش کرنے کی سہولت</li>\n</ul>\n<h3>زبانیں اور اوپن سورس</h3>\n<p>قرآن مجید کا ترجمہ ایپ میں 11 زبانوں اور ویب سائٹ پر 10 زبانوں میں موجود ہے، جبکہ حدیث کی کتابیں 9 زبانوں میں ہیں۔ بلاگ کے مضامین اب اردو، ہندی اور انگلش میں خود لکھے جاتے ہیں۔ قرآن اور تفسیر کے ویب اور API منصوبے RochTools کے تحت اوپن سورس ہیں۔</p>\n</div>",
+      "snippet": "یہ ہے StepTuDeen، ایک اسلامی ایپ اور ویب پلیٹ فارم ہے جسے پاکستان کے ڈویلپر محمد ضمیر نے بنایا ہے۔",
+      "url": "/post/steptudeen-ur",
+      "link": "/post/steptudeen-ur",
+      "date": "December 26, 2026",
+      "timestamp": "2026-12-26T09:00:00Z",
+      "author": {
+        "name": "Muhammad Zameer",
+        "profileUrl": "#",
+        "avatarUrl": "",
+        "authorId": "user-01"
       },
-      labels: [
-        { name: 'TypeScript', url: '/search/label/TypeScript' },
-        { name: 'Compilers', url: '/search/label/Compilers' },
-      ],
-      featuredImage: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=800&auto=format&fit=crop&q=80',
-      numComments: 2,
-      allowComments: true,
-      comments: [
+      "labels": [
         {
-          id: 'comment-1',
-          body: 'This AST compiler strategy makes Blogger theme development enjoyable again!',
-          timestamp: '2 hours ago',
-          author: {
-            name: 'Sarah Connor',
-            profileUrl: '#',
-            avatarUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=80',
-            authorId: 'user-02',
-          },
-          isDeleted: false,
+          "name": "StepTuDeen",
+          "url": "/search/label/StepTuDeen"
         },
         {
-          id: 'comment-2',
-          body: 'How are you handling nested loop scope bindings during evaluation?',
-          timestamp: '1 hour ago',
-          author: {
-            name: 'Marcus Wright',
-            profileUrl: '#',
-            avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=80',
-            authorId: 'user-03',
-          },
-          isDeleted: false,
-        },
+          "name": "اردو",
+          "url": "/search/label/اردو"
+        }
       ],
+      "featuredImage": "",
+      "numComments": 0,
+      "allowComments": true,
+      "comments": []
     },
     {
-      id: 'post-102',
-      title: 'Minimalist Typography Rules for Technical Blogs',
-      body: `
-        <p>Good typography is silent. When text hierarchy is designed intentionally, reader comprehension increases dramatically without needing excessive visual decorations.</p>
-        <p>Key guidelines include locking font sizes to a modular ratio, maintaining an optimal line length between 45 and 75 characters, and establishing generous vertical rhythm.</p>
-      `,
-      snippet: 'An exploration of baseline grids, fluid type scales, and line-height ratios that make technical documentation effortless to digest.',
-      url: '/post/minimalist-typography',
-      link: '/post/minimalist-typography',
-      date: 'September 24, 2026',
-      timestamp: '2026-09-24T14:15:00Z',
-      author: {
-        name: 'Elena Rostova',
-        profileUrl: '#',
-        avatarUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=80',
-        authorId: 'user-02',
+      "id": "post-steptudeen-en",
+      "title": "StepTuDeen: Quran, Hadith and Duas in One Place",
+      "body": "<p>StepTuDeen is an Islamic app and web platform created by developer Muhammad Zameer in Pakistan. Its aim is simple: to keep everyday religious essentials in one easy place.</p>\n<h3>What is included?</h3>\n<ul>\n<li>Quran recitation, reading and translation</li>\n<li>Hadith and daily Duas</li>\n<li>Prayer times and a Qibla compass</li>\n<li>A mosque finder</li>\n</ul>\n<h3>Languages and open source</h3>\n<p>Quran translations are available in 11 languages in the app and 10 on the website, and the Hadith books in 9 languages. Blog articles are now written by the author in Urdu, Hindi and English. The Quran and Tafsir web and API projects are open source under RochTools.</p>",
+      "snippet": "StepTuDeen is an Islamic app and web platform created by developer Muhammad Zameer in Pakistan.",
+      "url": "/post/steptudeen-en",
+      "link": "/post/steptudeen-en",
+      "date": "December 26, 2026",
+      "timestamp": "2026-12-26T09:00:00Z",
+      "author": {
+        "name": "Muhammad Zameer",
+        "profileUrl": "#",
+        "avatarUrl": "",
+        "authorId": "user-01"
       },
-      labels: [
-        { name: 'Design', url: '/search/label/Design' },
-        { name: 'CSS', url: '/search/label/CSS' },
-      ],
-      featuredImage: 'https://images.unsplash.com/photo-1507238691740-187a5b1d37b8?w=800&auto=format&fit=crop&q=80',
-      numComments: 0,
-      allowComments: true,
-      comments: [],
-    },
-    {
-      id: 'post-103',
-      title: 'Designing Ultra-Fast Frontend State Engines',
-      body: `
-        <p>Modern frontend applications often over-complicate reactive state propagation by placing heavy abstractions on top of standard DOM mutations.</p>
-        <p>By keeping state structures immutable and decoupling render evaluation from DOM painting, we achieve near-zero layout thrashing even during continuous stream updates.</p>
-      `,
-      snippet: 'How fine-grained reactivity and minimal render loops keep web interfaces responsive under high frequency updates.',
-      url: '/post/ultra-fast-frontend-state',
-      link: '/post/ultra-fast-frontend-state',
-      date: 'September 20, 2026',
-      timestamp: '2026-09-20T10:00:00Z',
-      author: {
-        name: 'Alex Vance',
-        profileUrl: '#',
-        avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80',
-        authorId: 'user-01',
-      },
-      labels: [
-        { name: 'Architecture', url: '/search/label/Architecture' },
-        { name: 'JavaScript', url: '/search/label/JavaScript' },
-      ],
-      featuredImage: 'https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&auto=format&fit=crop&q=80',
-      numComments: 1,
-      allowComments: true,
-      comments: [
+      "labels": [
         {
-          id: 'comment-3',
-          body: 'Subscribed! Looking forward to seeing the performance benchmarks on this state architecture.',
-          timestamp: '3 days ago',
-          author: {
-            name: 'David Chen',
-            profileUrl: '#',
-            avatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&auto=format&fit=crop&q=80',
-            authorId: 'user-04',
-          },
-          isDeleted: false,
+          "name": "StepTuDeen",
+          "url": "/search/label/StepTuDeen"
         },
+        {
+          "name": "English",
+          "url": "/search/label/English"
+        }
       ],
+      "featuredImage": "",
+      "numComments": 0,
+      "allowComments": true,
+      "comments": []
     },
+    {
+      "id": "post-cp-editor-ur",
+      "title": "موبائل میں پورا کوڈ ایڈیٹر: CP Code Editor",
+      "body": "<div dir=\"rtl\" lang=\"ur\">\n<p>ہمارا CP Code Editor (Code Playground Pro) ایک اوپن سورس ایڈیٹر ہے جو براؤزر میں چلتا ہے اور موبائل کو سامنے رکھ کر بنایا گیا ہے۔ کچھ انسٹال کرنا ضروری نہیں، چاہیں تو اسے ایپ کی طرح انسٹال بھی کر سکتے ہیں۔</p>\n<h3>خاص باتیں</h3>\n<ul>\n<li>ایڈیٹر برائے HTML، CSS اور JavaScript، ساتھ لائیو پریویو</li>\n<li>کنسول اور ایرر چیکر</li>\n<li>فائل، فولڈر اور ZIP امپورٹ / ایکسپورٹ</li>\n<li>تصویر، آڈیو اور 3D ماڈل دیکھنا</li>\n<li>بلاگر ٹیمپلیٹ کا پریویو</li>\n</ul>\n</div>",
+      "snippet": "اپنے فون پر HTML، CSS اور JavaScript لکھیں، چلائیں اور فوراً نتیجہ دیکھیں، اور کہیں جانے کی ضرورت نہیں۔",
+      "url": "/post/cp-editor-ur",
+      "link": "/post/cp-editor-ur",
+      "date": "December 26, 2026",
+      "timestamp": "2026-12-26T09:00:00Z",
+      "author": {
+        "name": "Muhammad Zameer",
+        "profileUrl": "#",
+        "avatarUrl": "",
+        "authorId": "user-01"
+      },
+      "labels": [
+        {
+          "name": "CP Editor",
+          "url": "/search/label/CP%20Editor"
+        },
+        {
+          "name": "اردو",
+          "url": "/search/label/اردو"
+        }
+      ],
+      "featuredImage": ICON,
+      "numComments": 0,
+      "allowComments": true,
+      "comments": []
+    },
+    {
+      "id": "post-cp-editor-en",
+      "title": "CP Code Editor: A Complete Editor on Your Phone",
+      "body": "<p>CP Code Editor (Code Playground Pro) is an open-source editor that runs in the browser and is designed with mobile in mind. No installation is required, although you can install it like an app.</p>\n<h3>Highlights</h3>\n<ul>\n<li>HTML, CSS and JavaScript editors with live preview</li>\n<li>Console and error checker</li>\n<li>Files, folders and ZIP import / export</li>\n<li>Image, audio and 3D model viewing</li>\n<li>Blogger template preview</li>\n</ul>",
+      "snippet": "Write HTML, CSS and JavaScript, run it and see the result instantly, right on your phone.",
+      "url": "/post/cp-editor-en",
+      "link": "/post/cp-editor-en",
+      "date": "December 26, 2026",
+      "timestamp": "2026-12-26T09:00:00Z",
+      "author": {
+        "name": "Muhammad Zameer",
+        "profileUrl": "#",
+        "avatarUrl": "",
+        "authorId": "user-01"
+      },
+      "labels": [
+        {
+          "name": "CP Editor",
+          "url": "/search/label/CP%20Editor"
+        },
+        {
+          "name": "English",
+          "url": "/search/label/English"
+        }
+      ],
+      "featuredImage": ICON,
+      "numComments": 0,
+      "allowComments": true,
+      "comments": []
+    }
   ],
-
-  pages: [
+  "pages": [
     {
-      id: 'page-about',
-      title: 'About Aura Engine',
-      body: `
-        <p>Aura is an experimental framework created to bridge modern frontend tools (React, Babel, TypeScript, ESBuild) with Google Blogger's XML architecture.</p>
-        <p>Developed to empower developers to build beautiful, fast, component-driven themes without sacrificing Blogger hosting infrastructure.</p>
-      `,
-      url: '/p/about',
-    },
-  ],
+      "id": "page-about",
+      "title": "About StepTuDeen",
+      "url": "/p/about",
+      "body": "<p>StepTuDeen is an Islamic app and web platform created by developer Muhammad Zameer in Pakistan. Its aim is simple: to keep everyday religious essentials in one easy place.</p>\n<h3>What is included?</h3>\n<ul>\n<li>Quran recitation, reading and translation</li>\n<li>Hadith and daily Duas</li>\n<li>Prayer times and a Qibla compass</li>\n<li>A mosque finder</li>\n</ul>\n<h3>Languages and open source</h3>\n<p>Quran translations are available in 11 languages in the app and 10 on the website, and the Hadith books in 9 languages. Blog articles are now written by the author in Urdu, Hindi and English. The Quran and Tafsir web and API projects are open source under RochTools.</p>"
+    }
+  ]
 };
