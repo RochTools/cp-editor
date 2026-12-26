@@ -1,0 +1,73 @@
+// ===== UI: فائل کھولنا، منظر بدلنا =====
+// بلاگ کا نام: خود لکھا ہوا، ورنہ ٹیمپلیٹ کے blogspot پتے سے
+function blogName() {
+    let saved = '';
+    try { saved = localStorage.getItem('bv_name') || ''; } catch (e) {}
+    const found = themeSource.match(/https?:\/\/([a-z0-9-]+)\.blogspot\./i);
+    return saved || (found ? found[1][0].toUpperCase() + found[1].slice(1) : '');
+}
+let themeSource = SAMPLE_THEME;
+let currentView = { type: 'home', url: '' };
+
+function show() {
+    const frame = document.getElementById('preview');
+    const noteBtn = document.getElementById('noteBtn');
+    const notes = document.getElementById('notes');
+    let result;
+    try {
+        result = renderTheme(themeSource, currentView, blogName());
+    } catch (err) {
+        result = { html: '<h3 style="font-family:sans-serif;padding:16px">Template error</h3>', notes: [err.message] };
+        notes.hidden = false;
+    }
+    frame.srcdoc = result.html;
+    notes.textContent = result.notes.join('\n');
+    noteBtn.hidden = !result.notes.length;
+    noteBtn.textContent = '⚠ ' + result.notes.length;
+    if (!result.notes.length) notes.hidden = true;
+    document.querySelectorAll('.view').forEach(b => b.classList.toggle('on', b.dataset.view === currentView.type));
+}
+
+document.querySelectorAll('.view').forEach(b => b.addEventListener('click', () => {
+    currentView = { type: b.dataset.view, url: '' };
+    show();
+}));
+document.getElementById('nameBtn').addEventListener('click', () => {
+    const name = prompt('بلاگ کا نام (خالی چھوڑیں تو خودکار)', blogName());
+    if (name === null) return;
+    try { localStorage.setItem('bv_name', name.trim()); } catch (e) {}
+    show();
+});
+document.getElementById('noteBtn').addEventListener('click', () => {
+    const notes = document.getElementById('notes');
+    notes.hidden = !notes.hidden;
+});
+document.getElementById('file').addEventListener('change', async e => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    themeSource = await file.text();
+    currentView = { type: 'home', url: '' };
+    show();
+});
+// preview کے اندر لنک دبانے پر
+window.addEventListener('message', e => {
+    if (e.source !== document.getElementById('preview').contentWindow) return;
+    const url = e.data && e.data.bvLink;
+    if (typeof url !== 'string') return;
+    if (url.startsWith('/post/')) currentView = { type: 'post', url };
+    else if (url.startsWith('/p/')) currentView = { type: 'page', url };
+    else if (url === '/') currentView = { type: 'home', url: '' };
+    else return;
+    show();
+});
+// ایڈیٹر کے اندر کھلا ہو تو ٹیمپلیٹ ایڈیٹر بھیجتا ہے
+if (window.parent !== window) {
+    document.querySelector('label[for="file"]').hidden = true;
+    window.addEventListener('message', e => {
+        if (e.source !== window.parent || e.origin !== location.origin || !e.data || typeof e.data.cpTheme !== 'string') return;
+        themeSource = e.data.cpTheme;
+        show();
+    });
+    window.parent.postMessage({ bvReady: true }, '*');
+} else show();

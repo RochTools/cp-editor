@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blogger Template Viewer</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <label class="btn" for="file">📂 XML</label>
+  <input id="file" type="file" hidden>
+  <button class="btn view on" data-view="home">Home</button>
+  <button class="btn view" data-view="post">Post</button>
+  <button class="btn view" data-view="page">Page</button>
+  <button class="btn" id="nameBtn" title="Blog name">✎</button>
+  <button class="btn" id="noteBtn" hidden></button>
+</header>
+<pre id="notes" hidden></pre>
+<iframe id="preview" title="Template preview" sandbox="allow-scripts"></iframe>
+<script src="mock-data.js"></script>
+<script src="sample-theme.js"></script>
+<script src="expression.js"></script>
+<script src="preview-shim.js"></script>
+<script src="renderer.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
