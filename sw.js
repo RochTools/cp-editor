@@ -1,4 +1,4 @@
-const CACHE_NAME = 'codeplay-pro-v41';
+const CACHE_NAME = 'codeplay-pro-v42';
 const PREVIEW_MARK = '__cp_preview__/';
 const PREVIEW_DOCS = 'cp-preview-docs-v1';
 const MIME = {
@@ -120,6 +120,14 @@ const ASSETS = [
     './format-registry.js',
     'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/mode/loadmode.min.js',
     './model-tester.html',
+    './blogger-viewer/index.html',
+    './blogger-viewer/style.css',
+    './blogger-viewer/app.js',
+    './blogger-viewer/expression.js',
+    './blogger-viewer/renderer.js',
+    './blogger-viewer/preview-shim.js',
+    './blogger-viewer/mock-data.js',
+    './blogger-viewer/sample-theme.js',
     'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
     'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/lint/lint.min.css',
     'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/lint/lint.min.js',
