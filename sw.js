@@ -1,4 +1,4 @@
-const CACHE_NAME = 'codeplay-pro-v45';
+const CACHE_NAME = 'codeplay-pro-v61';
 const PREVIEW_MARK = '__cp_preview__/';
 const PREVIEW_DOCS = 'cp-preview-docs-v1';
 const MIME = {
@@ -94,6 +94,10 @@ const ASSETS = [
     './js/04-editor-init.js',
     './js/05-files.js',
     './js/06-error-checker.js',
+    './js/06b-project-compiler.js',
+    './js/project-compiler.worker.js',
+    './vendor/esbuild/browser.min.js',
+    './vendor/esbuild/esbuild.wasm',
     './js/07-run-code.js',
     './js/08-virtual-preview.js',
     './js/09-console.js',
@@ -117,6 +121,7 @@ const ASSETS = [
     './js/27-security-scanner.js',
     './js/28-boot.js',
     './manifest.json',
+    './icons/icon-72.png',
     './format-registry.js',
     'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/mode/loadmode.min.js',
     './model-tester.html',
@@ -127,7 +132,6 @@ const ASSETS = [
     './blogger-viewer/renderer.js',
     './blogger-viewer/preview-shim.js',
     './blogger-viewer/mock-data.js',
-    './blogger-viewer/sample-theme.js',
     'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
     'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/lint/lint.min.css',
     'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/lint/lint.min.js',

@@ -9,7 +9,7 @@ It provides a coding environment with live preview, a built-in JavaScript consol
 ## Features
 
 - Code Editor
-- HTML, CSS, and JavaScript editors.
+- HTML, CSS, JavaScript, TypeScript, and TSX project files.
 - CodeMirror 5 syntax highlighting.
 - Auto-closing HTML tags and brackets.
 - Smart indentation.
@@ -35,6 +35,18 @@ It provides a coding environment with live preview, a built-in JavaScript consol
 - Phone, tablet, and desktop preview sizes.
 - Preview rotation.
 - Sandboxed iframe execution.
+
+## Browser TypeScript Projects
+
+- TypeScript-containing multi-file HTML/CSS/JS/TS/TSX projects are bundled and run in the browser.
+- Local relative imports, extension/index resolution, JSON/CSS imports, and local image/font/media assets are supported.
+- TypeScript and TSX are transpiled in a Web Worker with the self-hosted, MIT-licensed `esbuild-wasm` 0.25.5; no server compilation or Node.js runtime is used.
+- The existing preview and console pipeline displays the compiled project, runtime logs, and errors.
+- Plain HTML/CSS/JS projects continue through the original preview path.
+
+The compiler uses an HTML script entry (including inline TypeScript scripts) when available, or an active/conventional entry such as `src/main.ts`. TypeScript is transpiled, not type-checked. JSX works without React through a small built-in browser DOM runtime. Projects that explicitly import React or ReactDOM use those packages instead; Vite, npm installation, and backend execution are not required for local projects.
+
+The pinned compiler files and their license are in `vendor/esbuild/`.
 
 ## Developer Tools
 
@@ -93,10 +105,16 @@ External libraries are loaded through CDN links, so an internet connection is re
 
 ## Current Limitations
 
+- TypeScript is transpiled without type-checking.
 - ZIP project import and export are not implemented yet.
 - Current file import supports HTML, CSS, JavaScript, and TXT files.
 - Export currently generates a standalone HTML file.
 - Custom touch-selection behavior may vary across browsers and devices.
+
+## License
+
+Code Playground Pro is available under the MIT License; see `LICENSE.md`.
+Third-party libraries retain their respective licenses, including the MIT-licensed `esbuild-wasm` compiler in `vendor/esbuild/`.
 
 ## Contributing
 
@@ -146,6 +164,11 @@ Website: https://codemirror.net/5/
 License: MIT License
 Copyright: Copyright (C) 2017 by Marijn Haverbeke and others.
 The CodeMirror project is used under its original MIT License. All rights to CodeMirror belong to their respective authors and contributors.
+
+## Browser Compiler Credit
+`esbuild-wasm` 0.25.5 is an open-source project by Evan Wallace and contributors.
+Project: https://github.com/evanw/esbuild
+License: MIT — see `vendor/esbuild/LICENSE.md`.
 
 ## Official Links:
 Website: https://codemirror.net/5/

@@ -76,43 +76,45 @@
     <!-- Header -->
     <div class="header">
 <button class="btn" id="btnMenu" title="Menu"><i class="fas fa-bars"></i></button>
-<button class="btn" id="btnSearch" title="Find & Replace (Ctrl+F)" style="background:linear-gradient(135deg,#0f766e,#0d9488);border-color:transparent;">
+<button class="btn" id="btnSearch" title="Find & Replace (Ctrl+F)">
             <i class="fas fa-search"></i>
         </button>
-<button class="btn btn-console" id="btnConsole" title="Toggle Console">
+<button class="btn" id="btnConsole" title="Toggle Console">
             <i class="fas fa-terminal"></i>
         </button>
-<button class="btn btn-run" id="btnRun" style="margin-left:auto" title="Run Code (Ctrl+Enter)">
+<button class="btn" id="btnRun" style="margin-left:auto" title="Run Code (Ctrl+Enter)">
             <i class="fas fa-play"></i> Run
         </button>
 </div>
 <div class="drawer-back" id="drawerBack"></div>
 <div class="more-menu" id="moreMenu">
+<div class="menu-head">
+<img src="./icons/icon-72.png" alt="">
+<div><b>CP Editor</b><small id="menuProject"></small></div>
+<button type="button" id="menuClose" title="Close menu" aria-label="Close menu"><i class="fas fa-times"></i></button>
+</div>
 <div class="menu-grid">
 <button class="btn" id="btnImport"><i class="fas fa-file-import"></i> Open File</button>
 <input type="file" id="importInput" multiple hidden>
 <button class="btn" id="btnZipIn"><i class="fas fa-file-archive"></i> ZIP Import</button>
 <button class="btn" id="btnZipOut"><i class="fas fa-download"></i> ZIP Export</button>
-<button class="btn btn-format" id="btnFormat" title="Format Code">
+<button class="btn" id="btnFormat" title="Format Code">
             <i class="fas fa-magic"></i> Format
         </button>
-<button class="btn" id="btnSnippets" title="Code Snippets" style="background:linear-gradient(135deg,#7c3aed,#6d28d9);border-color:transparent;">
+<button class="btn" id="btnSnippets" title="Code Snippets">
             <i class="fas fa-code"></i> Snippets
         </button>
-<button class="btn btn-copy" id="btnCopy" title="Copy all or selected code">
+<button class="btn" id="btnCopy" title="Copy all or selected code">
             <i class="fas fa-copy"></i> Copy
         </button>
-<button class="btn" id="btnSecurityScan" title="Scan code for security risks" style="background:linear-gradient(135deg,#0f766e,#0891b2);border-color:transparent;">
+<button class="btn" id="btnSecurityScan" title="Scan code for security risks">
             <i class="fas fa-shield-alt"></i> Security Scan
         </button>
-<button class="btn btn-save" id="btnSave" title="Save to LocalStorage">
+<button class="btn" id="btnSave" title="Save to LocalStorage">
             <i class="fas fa-save"></i> Save
         </button>
-<button class="btn" id="btnSettings" title="Settings" style="background:var(--card);">
+<button class="btn" id="btnSettings" title="Settings">
             <i class="fas fa-cog"></i> Settings
-        </button>
-<button class="btn" id="btnDeleteAll" title="Delete all code" style="background:linear-gradient(135deg,#dc2626,#b91c1c);border-color:transparent;">
-            <i class="fas fa-trash-alt"></i> Delete All
         </button>
 </div>
 <div class="proj-head"><b>Projects</b><button class="btn" id="btnNewProject">+ New</button></div>
@@ -182,10 +184,16 @@
             <div class="console-header">
                 <h3><i class="fas fa-terminal"></i> CONSOLE</h3>
                 <div class="console-actions">
+                    <button class="console-btn" id="btnConsoleSize" title="Console size" aria-label="Console size" aria-expanded="false"><i class="fas fa-cog"></i></button>
                     <button class="console-btn" id="btnConsoleCopy" title="Copy output"><i class="fas fa-copy"></i></button>
                     <button class="console-btn" id="btnClearConsole"><i class="fas fa-trash"></i> Clear</button>
                     <button class="console-btn" id="closeConsole"><i class="fas fa-times"></i></button>
                 </div>
+            </div>
+            <div class="console-size" id="consoleSize" hidden>
+                <span>Height</span>
+                <input type="range" id="consoleHeight" min="25" max="70" step="5" value="35" aria-label="Console height">
+                <output id="consoleHeightVal">35%</output>
             </div>
             <div class="console-filter">
                 <button class="filter-btn active" data-filter="all">All</button>
@@ -296,9 +304,9 @@
     <div class="settings-section">
         <div class="settings-label">Theme</div>
         <div class="theme-grid">
-            <div class="theme-option active" data-theme="dracula" style="background:#282a36;color:#f8f8f2;">Dracula</div>
+            <div class="theme-option active" data-theme="dracula" style="background:#1a1a2e;color:#f8f8f2;">Dracula</div>
             <div class="theme-option" data-theme="monokai" style="background:#272822;color:#f8f8f2;">Monokai</div>
-            <div class="theme-option" data-theme="material" style="background:#263238;color:#eeffff;">Material</div>
+            <div class="theme-option" data-theme="material" style="background:#000;color:#eeffff;">Material</div>
         </div>
     </div>
     <div class="settings-section">
@@ -353,6 +361,7 @@
 <script src="./js/04-editor-init.js"></script>
 <script src="./js/05-files.js"></script>
 <script src="./js/06-error-checker.js"></script>
+<script src="./js/06b-project-compiler.js"></script>
 <script src="./js/07-run-code.js"></script>
 <script src="./js/08-virtual-preview.js"></script>
 <script src="./js/09-console.js"></script>
