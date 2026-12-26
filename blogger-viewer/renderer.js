@@ -60,7 +60,7 @@ function readMenu(widget) {
     } catch (e) { return null; }
 }
 
-function renderTheme(xml, view, blogName) {
+function renderTheme(xml, view, blogName, store) {
     const theme = parseTheme(xml);
     const out = document.implementation.createHTMLDocument('');
     out.documentElement.innerHTML = '<head></head><body></body>';
@@ -250,7 +250,8 @@ function renderTheme(xml, view, blogName) {
     renderAll(children(theme.documentElement), out.body, scope, null);
 
     const shim = out.createElement('script');
-    shim.textContent = '(' + previewShim + ')(' + JSON.stringify(MOCK.posts).replace(/</g, '\\u003c') + ');';
+    const safeJson = v => JSON.stringify(v).replace(/</g, '\\u003c');
+    shim.textContent = '(' + previewShim + ')(' + safeJson(MOCK.posts) + ',' + safeJson(store || {}) + ');';
     out.head.insertBefore(shim, out.head.firstChild);
     return { html: '<!DOCTYPE html>\n' + out.documentElement.outerHTML, notes: [...notes] };
 }

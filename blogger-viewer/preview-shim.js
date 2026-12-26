@@ -1,17 +1,28 @@
 // ===== preview کے اندر چلنے والا حصہ: نقلی بلاگ فیڈ، storage، لنک =====
 // یہ function متن بن کر ٹیمپلیٹ کے <head> میں سب سے پہلے لگتا ہے
-function previewShim(posts) {
+function previewShim(posts, saved) {
     window.BLOG_CMT_createIframe = function () {}; // بلاگر کا comment فارم پریویو میں نہیں ہوتا
-    // sandbox میں localStorage نہیں ملتا، اس لیے عارضی والا
+    // sandbox میں localStorage نہیں ملتا: ویور اسے سنبھال کر رکھتا ہے
     ['localStorage', 'sessionStorage'].forEach(function (name) {
-        var data = {};
+        var keep = name === 'localStorage';
+        var data = keep ? saved.local : saved.session;
+        var sync = function () { parent.postMessage({ bvStore: saved }, '*'); };
         Object.defineProperty(window, name, { configurable: true, value: {
-            getItem: function (k) { return k in data ? data[k] : null; },
-            setItem: function (k, v) { data[k] = String(v); },
-            removeItem: function (k) { delete data[k]; },
-            clear: function () { data = {}; }
+            getItem: function (k) { return Object.prototype.hasOwnProperty.call(data, k) ? data[k] : null; },
+            setItem: function (k, v) { data[k] = String(v); sync(); },
+            removeItem: function (k) { delete data[k]; sync(); },
+            clear: function () { Object.keys(data).forEach(function (k) { delete data[k]; }); sync(); }
         } });
     });
+    // ٹیمپلیٹ کے console اور errors ایڈیٹر کے کنسول تک
+    var send = function (type, args) {
+        parent.postMessage({ bvLog: { type: type, text: Array.prototype.map.call(args, String).join(' ').slice(0, 2000) } }, '*');
+    };
+    ['log', 'info', 'warn', 'error'].forEach(function (type) {
+        var real = console[type];
+        console[type] = function () { send(type, arguments); real.apply(console, arguments); };
+    });
+    window.addEventListener('error', function (e) { if (e.message) send('error', [e.message]); });
     // /feeds/posts/… کی جگہ نمونے کے مضامین
     var realFetch = window.fetch;
     window.fetch = function (input, options) {
