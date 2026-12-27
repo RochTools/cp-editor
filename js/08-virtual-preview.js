@@ -4,7 +4,7 @@
 const PREVIEW_PREFIX = location.pathname.replace(/[^/]*$/, '') + '__cp_preview__/';
 const PREVIEW_DOC_CACHE = 'cp-preview-docs-v1';
 let previewRunId = 0, previewRunToken = '';
-async function runCode() {
+async function runCodeNow() {
     codeStorage[currentFile] = editor.getValue();
     if (isBloggerTheme(currentFile)) return runBloggerPreview(currentFile);
     let usingSW = false;
@@ -99,6 +99,10 @@ try { ${js} } catch(e) { parent.postMessage({type:'error',args:[e.toString()]}, 
     lineMap.js = lineMap.html + countLines(html) + 1;
 
     const frame = document.getElementById('previewFrame');
+    // keep the loading screen until the new page has loaded
+    showLoading(true);
+    frame.addEventListener('load', previewLoaded);
+    frameStarted = true;
     if (usingSW) {
         previewRunToken = 'r' + (++previewRunId) + '-' + Date.now().toString(36);
         const base = location.origin + PREVIEW_PREFIX + previewRunToken + '/';
@@ -155,4 +159,30 @@ window.addEventListener('message', event => {
     }
 });
 
+// ===== LOADING SPINNER =====
+let frameStarted = false, loadingTimer = 0;
+function showLoading(busy) {
+    clearTimeout(loadingTimer);
+    const button = document.getElementById('btnRun');
+    button.disabled = busy;
+    button.querySelector('i').className = busy ? 'fas fa-spinner fa-spin' : 'fas fa-play';
+    document.getElementById('previewLoading').hidden = !busy;
+    // never stay stuck, for example when a package download hangs
+    if (busy) loadingTimer = setTimeout(() => showLoading(false), 30000);
+}
+function previewLoaded() {
+    document.getElementById('previewFrame').removeEventListener('load', previewLoaded);
+    // a short wait so the app can draw its first screen
+    clearTimeout(loadingTimer);
+    loadingTimer = setTimeout(() => showLoading(false), 500);
+}
+async function runCode() {
+    frameStarted = false;
+    showLoading(true);
+    try {
+        await runCodeNow();
+    } finally {
+        if (!frameStarted) showLoading(false);
+    }
+}
 document.getElementById('btnRun').addEventListener('click', runCode);
