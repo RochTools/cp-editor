@@ -1,0 +1,44 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install packages
+        run: npm install
+      - name: Copy web files to www
+        run: |
+          mkdir www
+          cp -r index.html model-tester.html manifest.json sw.js format-registry.js css js icons vendor blogger-viewer www/
+          # new cache name on every build, so an updated APK never shows old files
+          sed -i "s/const CACHE_NAME = '[^']*'/const CACHE_NAME = 'cp-apk-${{ github.run_number }}'/" www/sw.js
+      - name: Create Android project
+        run: |
+          npx cap add android
+          python3 android-extra/prepare.py ${{ github.run_number }}
+          npx cap sync android
+      - name: Build APK
+        run: |
+          mkdir -p ~/.android
+          cp android-extra/debug.keystore ~/.android/debug.keystore
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../cp-editor.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cp-editor-apk
+          path: cp-editor.apk

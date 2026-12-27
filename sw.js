@@ -120,6 +120,7 @@ const ASSETS = [
     './js/26-welcome-shortcuts.js',
     './js/27-security-scanner.js',
     './js/28-boot.js',
+    './js/29-native-app.js',
     './manifest.json',
     './icons/icon-72.png',
     './format-registry.js',

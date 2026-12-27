@@ -1,0 +1,9 @@
+{
+  "appId": "com.cpeditor.app",
+  "appName": "CP Editor",
+  "webDir": "www",
+  "backgroundColor": "#1a1a2e",
+  "plugins": {
+    "SystemBars": { "insetsHandling": "native", "style": "DARK" }
+  }
+}
