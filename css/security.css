@@ -69,3 +69,4 @@
         .menu-head b { font-size:1.15rem; letter-spacing:.5px; }
         .menu-head small { font-size:.8rem; color:#94a3b8; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
         .menu-head button { width:34px; height:34px; flex-shrink:0; background:var(--card); color:var(--text); border:1px solid var(--border); border-radius:8px; }
+        .tree-row .tree-zip { margin-left:auto; flex:0 0 auto; flex-direction:row; gap:6px; padding:8px 16px; }
