@@ -68,6 +68,7 @@
         <div class="splash-dot"></div>
         <div class="splash-dot"></div>
     </div>
+    <div class="splash-version">Powered by CodeMirror</div>
 </div>
 
 <!-- Main App -->
@@ -143,7 +144,7 @@
     <!-- Search Bar -->
     <div class="search-bar" id="searchBar">
         <i class="fas fa-search" style="color:var(--muted);font-size:0.8rem;flex-shrink:0;"></i>
-        <input type="text" class="search-input" id="searchInput" placeholder="Find... (type to jump instantly)">
+        <input type="text" class="search-input" id="searchInput" placeholder="Powered by CodeMirror">
         <button class="console-btn" id="btnPrev" title="Previous match"><i class="fas fa-chevron-up"></i></button>
         <button class="console-btn" id="btnNext" title="Next match"><i class="fas fa-chevron-down"></i></button>
         <span class="search-info" id="searchInfo"></span>
@@ -248,6 +249,10 @@
         <button id="btnClose" title="Close"><i class="fas fa-times"></i></button>
     </div>
     <div class="preview-wrapper">
+        <div class="preview-loading" id="previewLoading" role="status" hidden>
+            <span class="preview-spinner"></span>
+            <p>Loading your project, please wait...</p>
+        </div>
         <iframe class="preview-frame" id="previewFrame" sandbox="allow-scripts allow-modals"></iframe>
     </div>
 </div>

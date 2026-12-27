@@ -1,4 +1,4 @@
-const CACHE_NAME = 'codeplay-pro-v64';
+const CACHE_NAME = 'codeplay-pro-v65';
 const PREVIEW_MARK = '__cp_preview__/';
 const PREVIEW_DOCS = 'cp-preview-docs-v1';
 const MIME = {
