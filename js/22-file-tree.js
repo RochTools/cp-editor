@@ -170,6 +170,14 @@ function renderProjects() {
         return;
     }
     row('← All Projects', 0, () => { viewId = null; renderProjects(); }, []);
+    // download the open project, under the New button
+    const zip = document.createElement('button');
+    zip.type = 'button';
+    zip.className = 'btn tree-zip';
+    zip.innerHTML = '<i class="fas fa-download"></i> ZIP';
+    zip.title = 'Download this project as ZIP';
+    zip.addEventListener('click', e => { e.stopPropagation(); document.getElementById('btnZipOut').click(); });
+    document.getElementById('projectList').lastElementChild.appendChild(zip);
     const p = active();
     const rootRow = row((rootOpen ? '📂 ' : '📁 ') + p.name, 0, () => { rootOpen = !rootOpen; renderProjects(); }, [
         ['➕', () => addMenu('')],
