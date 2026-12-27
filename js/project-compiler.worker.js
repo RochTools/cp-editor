@@ -317,7 +317,9 @@ function makeVirtualPlugin(files, media, importMap, importMapBase) {
 
                 // Browser-only projects can use ESM packages without a Node
                 // runtime. Local relative files always take the VFS path above.
-                return { path: esmUrl(specifier, virtualFiles), external: true };
+                // CSS @import keeps the plain name: the preview recognises Tailwind by it.
+                const isCss = args.kind === 'import-rule' || args.kind === 'url-token';
+                return { path: isCss ? `https://esm.sh/${specifier}` : esmUrl(specifier, virtualFiles), external: true };
             });
 
             build.onLoad({ filter: /.*/, namespace: JSX_RUNTIME_NAMESPACE }, () => ({
