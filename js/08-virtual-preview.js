@@ -44,6 +44,14 @@ async function runCode() {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>${css}</style>
 <script>
+// base address for apps that use import.meta.env.BASE_URL (routers, public files)
+(function (usesBase) {
+    const found = location.pathname.match(/^.*__cp_preview__\\/[^\\/]+\\//);
+    window.__CP_BASE__ = found ? found[0] : '/';
+    if (found && usesBase) history.replaceState(null, '', found[0]);
+})(${js.includes('__CP_BASE__')});
+<\/script>
+<script>
 (${previewShim})(${usingSW ? 'true' : 'false'});
 window.addEventListener('message', e => {
     if (e.source !== parent || !e.data || typeof e.data.cpEval !== 'string') return;
@@ -111,8 +119,10 @@ try { ${js} } catch(e) { parent.postMessage({type:'error',args:[e.toString()]}, 
             for (const [k, text] of textEntries.slice(i, i + 64)) {
                 if (cachedBytes + text.length > 24 * 1024 * 1024) break;
                 cachedBytes += text.length;
-                const p = MAIN[k] || k;
+                let p = MAIN[k] || k;
                 const mime = PEMIME[(p.split('.').pop() || '').toLowerCase()] || (window.CP_FORMATS && CP_FORMATS.mimeOf(p)) || 'text/plain';
+                // Vite serves the public folder from the root
+                if (p.startsWith(pageDir + 'public/')) p = pageDir + p.slice(pageDir.length + 7);
                 batch.push(cache.put(base + enc(p), new Response(text, {
                     headers: { 'Content-Type': mime, 'Cache-Control': 'no-store' } })));
             }

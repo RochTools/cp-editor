@@ -232,6 +232,24 @@ function serializeError(error) {
     return error && error.message ? error.message : String(error);
 }
 
+// Versions from package.json, so esm.sh gives the versions the project was
+// written for, and every package shares one copy of React.
+function esmUrl(specifier, files) {
+    let versions = {};
+    try {
+        const pkg = JSON.parse(files.get('/package.json') || '{}');
+        versions = { ...pkg.devDependencies, ...pkg.dependencies };
+    } catch {}
+    const parts = specifier.split('/');
+    const name = parts.splice(0, specifier.startsWith('@') ? 2 : 1).join('/');
+    const usable = value => /^[\^~]?\d[\w.\-]*$/.test(value || '') ? value : '';
+    const version = usable(versions[name]);
+    const react = String(usable(versions.react)).replace(/^[\^~]/, '');
+    let url = 'https://esm.sh/' + name + (version ? '@' + version : '') + (parts.length ? '/' + parts.join('/') : '');
+    if (react && name !== 'react') url += '?deps=react@' + react + (name === 'react-dom' ? '' : ',react-dom@' + react);
+    return url;
+}
+
 function makeVirtualPlugin(files, media, importMap, importMapBase) {
     const virtualFiles = new Map();
     const virtualMedia = new Map();
@@ -289,9 +307,17 @@ function makeVirtualPlugin(files, media, importMap, importMapBase) {
                     };
                 }
 
+                // "@/x" is the usual Vite alias for the src folder.
+                if (specifier.startsWith('@/')) {
+                    const root = (String(args.importer || args.resolveDir + '/').match(/^(.*?\/src)\//) || [])[1] || '/src';
+                    const found = findFile(virtualFiles, virtualMedia, root + specifier.slice(1));
+                    if (found) return { path: found, namespace: 'cp' };
+                    return { errors: [{ text: `Could not resolve "${specifier}"` }] };
+                }
+
                 // Browser-only projects can use ESM packages without a Node
                 // runtime. Local relative files always take the VFS path above.
-                return { path: `https://esm.sh/${specifier}`, external: true };
+                return { path: esmUrl(specifier, virtualFiles), external: true };
             });
 
             build.onLoad({ filter: /.*/, namespace: JSX_RUNTIME_NAMESPACE }, () => ({
@@ -358,6 +384,14 @@ async function compileEntry(files, media, entry, importMap, importMapBase) {
         logLevel: 'silent',
         ...jsxOptions,
         loader: ASSET_LOADERS,
+        // Vite's environment variables. BASE_URL is set by the preview page.
+        define: {
+            'import.meta.env.BASE_URL': 'globalThis.__CP_BASE__',
+            'import.meta.env.DEV': 'false',
+            'import.meta.env.PROD': 'true',
+            'import.meta.env.MODE': '"production"',
+            'import.meta.env': '{"MODE":"production","DEV":false,"PROD":true,"BASE_URL":"/"}'
+        },
         plugins: [makeVirtualPlugin(files, media, importMap, importMapBase)]
     });
 
