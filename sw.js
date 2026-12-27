@@ -1,4 +1,4 @@
-const CACHE_NAME = 'codeplay-pro-v61';
+const CACHE_NAME = 'codeplay-pro-v62';
 const PREVIEW_MARK = '__cp_preview__/';
 const PREVIEW_DOCS = 'cp-preview-docs-v1';
 const MIME = {
@@ -54,7 +54,7 @@ async function servePreview(req) {
     let store = null;
     try { const kv = await cpKVMany(['store']); store = kv.store; } catch {}
     const project = store && store.projects && store.projects.find(x => x.id === store.activeId);
-    const candidates = [...new Set([rest.replace(/^\/+/, ''), (pageDir + rest).replace(/^\/+/, '')])];
+    const candidates = [...new Set([rest, pageDir + rest, pageDir + 'public/' + rest].map(p => p.replace(/^\/+/, '')))];
     for (const p of candidates) {
         if (project && project.files && typeof project.files[p] === 'string') {
             return new Response(project.files[p], { status: 200, headers: { 'Content-Type': mimeFor(p), 'Cache-Control': 'no-store' } });
