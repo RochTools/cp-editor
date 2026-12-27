@@ -19,3 +19,9 @@
 .fm-cancel { color:var(--text); background:transparent; border:1px solid var(--border); }
 .fm-ok { color:#fff; background:var(--primary); border:1px solid var(--primary); box-shadow:0 6px 18px var(--primary-glow); }
 @keyframes fmIn { from { opacity:0; transform:translateY(12px) scale(.96); } }
+
+/* ===== LOADING SCREEN ===== */
+.preview-loading { position:absolute; inset:0; z-index:5; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; padding:20px; text-align:center; background:#000; color:#cbd5e1; }
+.preview-loading[hidden] { display:none; }
+.preview-spinner { width:46px; height:46px; border-radius:50%; border:4px solid rgba(124,58,237,.25); border-top-color:var(--primary); animation:previewSpin .8s linear infinite; }
+@keyframes previewSpin { to { transform:rotate(360deg); } }
