@@ -1,7 +1,17 @@
 // ===== FILES =====
 const MAIN = { html: 'index.html', css: 'style.css', js: 'script.js' };
 const MAIN_MODES = { html: 'htmlmixed', css: 'css', js: 'javascript' };
+// real TypeScript / JSX colours instead of plain JavaScript
+const TYPED_MODES = {
+    ts: { name: 'javascript', typescript: true },
+    mts: { name: 'javascript', typescript: true },
+    cts: { name: 'javascript', typescript: true },
+    tsx: { name: 'jsx', base: { name: 'javascript', typescript: true } },
+    jsx: { name: 'jsx', base: 'javascript' }
+};
 const modeOf = lang => {
+    const typed = !MAIN[lang] && /\.(tsx|ts|mts|cts|jsx)$/i.exec(lang);
+    if (typed) return TYPED_MODES[typed[1].toLowerCase()];
     if (MAIN[lang]) return window.CP_FORMATS ? CP_FORMATS.modeOf(MAIN[lang]) : MAIN_MODES[langOf(lang)];
     if (MAIN_MODES[lang]) return MAIN_MODES[lang];
     return window.CP_FORMATS ? CP_FORMATS.modeOf(lang) : 'text/plain';

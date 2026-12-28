@@ -1,5 +1,6 @@
 // ===== FORMAT CODE =====
 function formatCode() {
+    if (typedLoader(currentFile)) return formatTyped();
     let val = editor.getValue();
     try {
         const fn = { html: html_beautify, css: css_beautify, js: js_beautify }[currentLang];
