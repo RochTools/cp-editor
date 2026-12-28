@@ -1,4 +1,4 @@
-const CACHE_NAME = 'codeplay-pro-v65';
+const CACHE_NAME = 'codeplay-pro-v66';
 const PREVIEW_MARK = '__cp_preview__/';
 const PREVIEW_DOCS = 'cp-preview-docs-v1';
 const MIME = {
@@ -96,6 +96,9 @@ const ASSETS = [
     './js/06-error-checker.js',
     './js/06b-project-compiler.js',
     './js/project-compiler.worker.js',
+    './js/ts-lint.worker.js',
+    './js/30-typescript.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/jsx/jsx.min.js',
     './vendor/esbuild/browser.min.js',
     './vendor/esbuild/esbuild.wasm',
     './js/07-run-code.js',
